@@ -1,0 +1,18 @@
+configuration {
+  modi: "drun,window";
+  show-icons: true;
+  icon-theme: "breeze-dark";
+  display-drun: "Apps";
+  display-window: "Windows";
+  drun-display-format: "{name}";
+  window-format: "{c}  {t}";
+  matching: "fuzzy";
+  normalize-match: true;
+  sort: true;
+  terminal: "kitty";
+  kb-cancel: "Escape,Control+g,Control+bracketleft,Super+d";
+  kb-element-next: "Tab,Alt+Tab";
+  kb-element-prev: "ISO_Left_Tab,Alt+ISO_Left_Tab";
+}
+
+@theme "theme"

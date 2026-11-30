@@ -1,0 +1,3 @@
+# Cho nhóm video đổi chế độ hiệu năng MSI (msi-ec shift_mode: eco / comfort / turbo)
+# mà không cần sudo. Dịch vụ ~/.local/bin/msi-power-mode dùng quyền này.
+ACTION=="add|bind", SUBSYSTEM=="platform", KERNEL=="msi-ec", RUN+="/bin/chgrp video /sys%p/shift_mode", RUN+="/bin/chmod g+w /sys%p/shift_mode"

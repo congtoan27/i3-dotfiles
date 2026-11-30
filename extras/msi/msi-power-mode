@@ -1,0 +1,30 @@
+#!/bin/sh
+# Gắn Power mode (power-profiles-daemon) với chế độ hiệu năng của MSI (msi-ec):
+#   performance -> turbo,  balanced -> comfort,  power-saver -> eco
+# Chạy nền bằng systemd --user (msi-power-mode.service), cho cả KDE và i3.
+# Cần quy tắc udev 99-msi-shift-mode.rules (install.sh cài vào /etc/udev/rules.d) để ghi được.
+f=/sys/devices/platform/msi-ec/shift_mode
+
+apply() {
+  case "$1" in
+    performance) m=turbo ;;
+    power-saver) m=eco ;;
+    *)           m=comfort ;;
+  esac
+  if [ ! -w "$f" ]; then
+    echo "không ghi được $f — chưa cài quy tắc udev?" >&2
+    return
+  fi
+  [ "$(cat "$f")" = "$m" ] || { echo "$m" > "$f" && echo "Power mode $1 -> MSI $m"; }
+}
+
+apply "$(powerprofilesctl get)"
+gdbus monitor --system --dest org.freedesktop.UPower.PowerProfiles \
+      --object-path /org/freedesktop/UPower/PowerProfiles |
+while read -r line; do
+  case "$line" in
+    *ActiveProfile*)
+      p=$(printf '%s\n' "$line" | sed -n "s/.*'ActiveProfile': <'\([a-z-]*\)'>.*/\1/p")
+      [ -n "$p" ] && apply "$p" ;;
+  esac
+done

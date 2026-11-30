@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=picom
+# Không tự chạy picom trong KDE (KDE có compositor riêng). i3 tự bật picom.
+Hidden=true

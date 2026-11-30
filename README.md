@@ -1,0 +1,102 @@
+# i3-dotfiles
+
+Cấu hình i3 đơn giản nhưng đủ chức năng cho laptop, cài bằng một lệnh trên **Debian 12+, Ubuntu 24.04+, Linux Mint 22+**.
+
+- Giao diện tối, gọn: thanh trên polybar, menu rofi, thông báo dunst, terminal kitty, shell fish.
+- Chữ Nhật chỉ ở vài chỗ dễ thấy: tên workspace 一 二 三 … trên thanh trên và màn hình khóa「ロック中」. Mọi chữ dùng để thao tác đều là tiếng Anh.
+- Cửa sổ tự xếp xoắn ốc kiểu Hyprland, hiệu ứng mở/đóng/trượt mượt (picom 12).
+
+## Cài đặt
+
+```bash
+git clone https://github.com/congtoan27/i3-dotfiles.git
+cd i3-dotfiles
+./install.sh
+```
+
+Sau đó **đăng xuất**, ở màn hình đăng nhập chọn phiên **i3**, rồi đăng nhập. Bấm **Win+F1** để xem mọi phím tắt.
+
+Tuỳ chọn:
+
+| Lệnh | Làm gì |
+|---|---|
+| `./install.sh` | Cài gói, chép cấu hình, hỏi trước các việc quan trọng |
+| `./install.sh -y` | Đồng ý hết, không hỏi |
+| `./install.sh --dry-run` | Chỉ in ra những việc sẽ làm, không thay đổi gì |
+| `./install.sh --no-sudo` | Không cài gói, chỉ chép cấu hình (máy đã có sẵn các gói) |
+
+Script sẽ:
+
+1. Cài các gói cần thiết bằng `apt` (gói nào bản phân phối không có thì bỏ qua và báo).
+2. **Sao lưu** cấu hình cũ vào `~/.config-backup-i3-<ngày-giờ>/` trước khi chép.
+3. Chép cấu hình vào `~/.config/`, cài font icon vào `~/.local/share/fonts/`.
+4. Tự chỉnh theo máy: tên pin, picom/polybar bản cũ, ví mật khẩu (KWallet hoặc GNOME Keyring) để trình duyệt và ứng dụng không bắt đăng nhập lại trong i3.
+5. Hỏi có đổi shell mặc định sang fish không.
+
+Chạy lại script nhiều lần vẫn an toàn.
+
+## Phím tắt chính
+
+Win = phím Windows. Danh sách đầy đủ: **Win+F1** (gõ để tìm, Enter để chạy).
+
+| Phím | Việc |
+|---|---|
+| Win+Enter | Terminal |
+| Win+D | Mở ứng dụng |
+| Win+Tab / Alt+Tab | Chuyển cửa sổ |
+| Win+Q / Alt+F4 | Đóng cửa sổ |
+| Win+E | Trình quản lý file |
+| Win+1 … 0 | Chuyển workspace |
+| Win+F | Toàn màn hình |
+| Win+Ctrl+↑ / ↓ | Độ sáng (laptop, hoặc màn rời qua DDC/CI) |
+| Win+Alt+↑ / ↓ | Âm lượng |
+| Win+P | Màn hình: laptop / nhân bản / mở rộng / màn ngoài / độ phân giải |
+| Win+N | Wi-Fi |
+| Win+Ctrl+B | Bluetooth |
+| Win+Shift+S / Print | Chụp màn hình |
+| Win+Shift+N | Bật/tắt ánh sáng ban đêm |
+| Win+Esc | Khóa màn hình |
+| Win+Shift+E / nút nguồn | Menu nguồn: khóa, ngủ, đăng xuất, khởi động lại, tắt máy, chế độ nguồn |
+
+## Có gì
+
+- **Thanh trên**: workspace, khay hệ thống, bộ gõ VI/EN, Bluetooth, âm lượng, độ sáng, mạng, pin, ngày giờ, nút nguồn. Lăn chuột trên icon âm lượng/độ sáng để chỉnh, bấm icon để mở menu tương ứng.
+- **Độ sáng, âm lượng** có thông báo kèm thanh mức. Âm lượng tối đa 100%.
+- **Màn hình**: tự chuyển khi cắm/rút HDMI; gập máy khi đang cắm màn rời thì tắt màn laptop; độ phân giải chọn trong Win+P và được nhớ.
+- **Nguồn**: nút nguồn mở menu thay vì tắt máy ngay; báo pin yếu (15% và 7%); chế độ nguồn Performance / Balanced / Power saver.
+- **Thông báo nền**: sắp đầy ổ đĩa, có bản cập nhật phần mềm.
+- **Ánh sáng ban đêm**: ấm dần từ 18:00, bình thường lại từ 06:00 (`~/.config/gammastep/config.ini`).
+- **Bộ gõ tiếng Việt** Fcitx5 + Unikey (Ctrl+Space đổi VI/EN).
+- Cửa sổ Picture-in-Picture của trình duyệt nổi ở góc màn hình.
+
+## Tuỳ chỉnh
+
+- **Hình nền**: đặt ảnh tại `~/.config/i3/images/wallpaper.png` (chưa có thì nền màu tối).
+- **Màu**: biến `$accent`, `$bg`… trong `~/.config/i3/config`, mục `[colors]` trong `~/.config/polybar/config.ini`.
+- **Ứng dụng mặc định** (file, cài đặt, máy tính…): `~/.config/i3/scripts/apps.sh` tự chọn cái đã cài (Dolphin, Nautilus, Nemo, Thunar…).
+- **Hiệu ứng**: các số `duration` trong `~/.config/picom/picom.conf`; Win+Shift+P tắt/bật picom.
+
+## Laptop MSI
+
+Nếu máy có module [msi-ec](https://github.com/BeardOverflow/msi-ec), script hỏi có gắn **Power mode** với chế độ của MSI không: Performance → turbo, Balanced → comfort, Power saver → eco. Phần này nằm trong `extras/msi/`.
+
+## Gỡ / quay lại cấu hình cũ
+
+1. Chép lại các file trong `~/.config-backup-i3-<ngày-giờ>/` về `~/.config/`.
+2. Xoá đoạn giữa `# >>> i3-dotfiles >>>` và `# <<< i3-dotfiles <<<` trong `~/.xsessionrc`.
+
+## Cấu trúc
+
+```
+install.sh              script cài
+config/                 chép vào ~/.config
+  i3/                   cấu hình i3, scripts/, images/lock.png
+  polybar/ picom/ rofi/ dunst/ kitty/ fish/ gammastep/ fcitx5/ autostart/
+fonts/                  Material Design Icons (font icon của thanh trên)
+extras/msi/             liên kết Power mode ↔ chế độ MSI (chỉ cho máy có msi-ec)
+```
+
+## Ghi chú
+
+- Đã thử trên Debian 13 (trixie). Ubuntu 24.04 / Mint 22 dùng picom 11 nên không có hiệu ứng phóng to/trượt (vẫn có mờ dần).
+- Font `fonts/materialdesignicons-webfont.ttf`: Material Design Icons 1.6.50, giấy phép SIL Open Font License 1.1 (icon: CC-BY), xem `fonts/LICENSE-materialdesignicons.txt`.

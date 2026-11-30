@@ -1,0 +1,69 @@
+[global]
+    monitor = 0
+    follow = keyboard
+    width = 340
+    height = (0, 300)
+    origin = top-right
+    offset = (12, 40)
+    notification_limit = 4
+    gap_size = 6
+
+    progress_bar = true
+    progress_bar_height = 6
+    progress_bar_frame_width = 0
+    progress_bar_corner_radius = 3
+
+    padding = 10
+    horizontal_padding = 12
+    text_icon_padding = 10
+    frame_width = 1
+    frame_color = "#2c2f34"
+    separator_color = frame
+    corner_radius = 6
+
+    font = Noto Sans Medium 10
+    line_height = 2
+    markup = full
+    format = "<b>%s</b>\n%b"
+    alignment = left
+    vertical_alignment = center
+    ellipsize = end
+    ignore_newline = no
+    stack_duplicates = true
+    hide_duplicate_count = false
+    show_indicators = no
+    show_age_threshold = 60
+
+    icon_position = left
+    min_icon_size = 24
+    max_icon_size = 32
+
+    sticky_history = yes
+    history_length = 20
+    browser = /usr/bin/xdg-open
+    title = Dunst
+    class = Dunst
+
+    # bấm trái: mở ứng dụng liên quan (như KDE) · bấm giữa: đóng · bấm phải: đóng hết
+    mouse_left_click = do_action, close_current
+    mouse_middle_click = close_current
+    mouse_right_click = close_all
+
+[urgency_low]
+    background = "#1b1c1f"
+    foreground = "#d6d6d6"
+    highlight = "#8fa8c4"
+    timeout = 5
+
+[urgency_normal]
+    background = "#1b1c1f"
+    foreground = "#d6d6d6"
+    highlight = "#8fa8c4"
+    timeout = 8
+
+[urgency_critical]
+    background = "#1b1c1f"
+    foreground = "#d6d6d6"
+    frame_color = "#d47a6a"
+    highlight = "#d47a6a"
+    timeout = 0

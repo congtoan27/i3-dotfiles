@@ -1,0 +1,10 @@
+[Unit]
+Description=Link Power mode with MSI performance mode (msi-ec)
+
+[Service]
+ExecStart=%h/.local/bin/msi-power-mode
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
