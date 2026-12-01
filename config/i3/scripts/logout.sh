@@ -21,6 +21,10 @@ systemctl --user unset-environment \
   2>/dev/null
 # D-Bus giữ bản riêng (không xoá được biến, chỉ đặt rỗng; Qt coi rỗng là không đặt)
 dbus-update-activation-environment QT_QPA_PLATFORM= 2>/dev/null
+# Portal (hộp thoại mở file…) bật trong i3 đang nối vào X; để X tắt trước thì chúng bị crash.
+# Dừng gọn trước, phiên sau dùng tới sẽ tự bật lại với môi trường đúng.
+timeout 5 systemctl --user stop plasma-xdg-desktop-portal-kde.service xdg-desktop-portal-gtk.service \
+  xdg-desktop-portal.service 2>/dev/null
 
 # Dừng mọi tiến trình khác trong phiên đăng nhập này, trừ i3, X server và những tiến trình
 # sinh ra chúng (sddm-helper, xinit, shell đăng nhập…) cùng chính script này. Không chừa
