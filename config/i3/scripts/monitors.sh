@@ -7,6 +7,8 @@
 #   lid         chạy nền từ i3: gập máy khi đang cắm màn rời thì tắt màn laptop,
 #               mở máy thì quay lại chế độ trước đó (Extend / Duplicate / Laptop only)
 set -u
+# Số thập phân dùng dấu chấm như xrandr (locale vi_VN viết 59,95 làm awk/printf đọc và in sai)
+export LC_NUMERIC=C
 
 # Độ phân giải đã chọn, mỗi dòng: CỔNG ĐỘ_PHÂN_GIẢI TẦN_SỐ  (vd. HDMI-1 1920x1080 75.00)
 saved="$HOME/.config/i3/monitors.conf"
@@ -53,6 +55,14 @@ best() {
     }'
 }
 
+# Độ phân giải lớn nhất mà cả màn laptop và màn rời đều có, để nhân bản hiện đúng trên cả hai
+common_mode() {
+  { modes "$internal" | awk '{print "i", $1}'; modes "$external" | awk '{print "e", $1}'; } |
+  awk '{ has[$2] = has[$2] $1 }
+       END { for (m in has) if (has[m] ~ /i/ && has[m] ~ /e/) { split(m, d, "x"); print d[1] * d[2], m } }' |
+  sort -rn | awk 'NR == 1 {print $2}'
+}
+
 # Chế độ đã lưu cho cổng này (nếu màn hình còn hỗ trợ), không thì chế độ tốt nhất
 mode_args() {
   local m r
@@ -71,8 +81,14 @@ apply() {
                      --output "$internal" --off $(others_off "$external") ;;
     extend)   xrandr --output "$internal" $(mode_args "$internal") --pos 0x0 \
                      --output "$external" $(mode_args "$external") --primary --right-of "$internal" ;;
-    mirror)   xrandr --output "$internal" $(mode_args "$internal") --primary --pos 0x0 \
-                     --output "$external" --mode 1920x1080 --same-as "$internal" ;;
+    mirror)   local m; m=$(common_mode)
+              if [ -n "$m" ]; then
+                xrandr --output "$internal" --mode "$m" --primary --pos 0x0 \
+                       --output "$external" --mode "$m" --same-as "$internal"
+              else                         # không có độ phân giải chung: mỗi màn dùng chế độ tốt nhất
+                xrandr --output "$internal" $(mode_args "$internal") --primary --pos 0x0 \
+                       --output "$external" $(best "$external") --same-as "$internal"
+              fi ;;
   esac
   wallpaper
   "$HOME/.config/polybar/launch.sh" >/dev/null 2>&1 &

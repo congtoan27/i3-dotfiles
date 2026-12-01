@@ -19,8 +19,13 @@ apply() {
 }
 
 apply "$(powerprofilesctl get)"
-gdbus monitor --system --dest org.freedesktop.UPower.PowerProfiles \
-      --object-path /org/freedesktop/UPower/PowerProfiles |
+# power-profiles-daemon từ 0.20 dùng tên org.freedesktop.UPower.PowerProfiles;
+# bản cũ hơn (vd. Debian 12) chỉ có net.hadess.PowerProfiles
+dest=org.freedesktop.UPower.PowerProfiles; path=/org/freedesktop/UPower/PowerProfiles
+if ! busctl --system status "$dest" >/dev/null 2>&1; then
+  dest=net.hadess.PowerProfiles; path=/net/hadess/PowerProfiles
+fi
+gdbus monitor --system --dest "$dest" --object-path "$path" |
 while read -r line; do
   case "$line" in
     *ActiveProfile*)

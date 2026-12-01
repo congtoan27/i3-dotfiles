@@ -272,6 +272,24 @@ if [ -f /usr/share/wayland-sessions/plasma.desktop ] && has kwriteconfig6 &&
   fi
 fi
 
+# Thông báo: gói dunst và Plasma cùng khai báo khởi động dịch vụ org.freedesktop.Notifications
+# qua D-Bus, D-Bus chọn bên nào tuỳ thứ tự đọc file. Có máy sẽ bật dunst trong Plasma và Plasma
+# mất thông báo. File riêng trong ~/.local/share (luôn được ưu tiên) chọn theo phiên.
+if [ -x /usr/bin/plasma_waitforname ] && { has dunst || [ "$DRY" = 1 ]; }; then
+  D="$HOME/.local/share/dbus-1/services"
+  info "~/.local/share/dbus-1/services/org.knopwob.dunst.service: thông báo trong i3 dùng dunst, trong Plasma dùng Plasma"
+  if [ "$DRY" = 0 ]; then
+    mkdir -p "$D"
+    if [ -f "$D/org.knopwob.dunst.service" ] && ! grep -q 'i3-dotfiles' "$D/org.knopwob.dunst.service"; then
+      mkdir -p "$BK/local-dbus"; cp -a "$D/org.knopwob.dunst.service" "$BK/local-dbus/"
+    fi
+    printf '%s\n' "# Do i3-dotfiles/install.sh tạo: phiên i3 dùng dunst, phiên khác (Plasma) dùng thông báo của Plasma" \
+      "[D-BUS Service]" "Name=org.freedesktop.Notifications" \
+      "Exec=/bin/sh -c 'case \"\$XDG_CURRENT_DESKTOP\" in *i3*) exec /usr/bin/dunst ;; *) exec /usr/bin/plasma_waitforname org.freedesktop.Notifications ;; esac'" \
+      > "$D/org.knopwob.dunst.service"
+  fi
+fi
+
 # ── 6. Riêng laptop MSI có msi-ec: Power mode đổi luôn chế độ MSI ──
 if [ -d /sys/devices/platform/msi-ec ]; then
   say "Máy MSI có msi-ec"

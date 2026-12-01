@@ -63,7 +63,7 @@ Win = phím Windows. Danh sách đầy đủ: **Win+F1** (gõ để tìm, Enter 
 
 - **Thanh trên**: workspace, khay hệ thống, bộ gõ VI/EN, Bluetooth, âm lượng, độ sáng, mạng, pin, ngày giờ, nút nguồn. Lăn chuột trên icon âm lượng/độ sáng để chỉnh, bấm icon để mở menu tương ứng.
 - **Độ sáng, âm lượng** có thông báo kèm thanh mức. Âm lượng tối đa 100%.
-- **Màn hình**: tự chuyển khi cắm/rút HDMI; gập máy khi đang cắm màn rời thì tắt màn laptop; độ phân giải chọn trong Win+P và được nhớ.
+- **Màn hình**: tự chuyển khi cắm/rút HDMI; gập máy khi đang cắm màn rời thì tắt màn laptop; độ phân giải chọn trong Win+P và được nhớ; nhân bản (Duplicate) dùng độ phân giải lớn nhất mà cả hai màn đều có.
 - **Nguồn**: nút nguồn mở menu thay vì tắt máy ngay; báo pin yếu (15% và 7%); chế độ nguồn Performance / Balanced / Power saver.
 - **Thông báo nền**: sắp đầy ổ đĩa, có bản cập nhật phần mềm.
 - **Ánh sáng ban đêm**: ấm dần từ 18:00, bình thường lại từ 06:00 (`~/.config/gammastep/config.ini`).
@@ -83,17 +83,18 @@ Máy cài Kubuntu (hoặc có Plasma) vẫn dùng Plasma Wayland bình thường
 
 - **Gõ tiếng Việt trong Plasma Wayland**: script cho KWin tự khởi động Fcitx5 (giống System Settings → Keyboard → Virtual Keyboard → Fcitx 5) và đặt `XMODIFIERS` cho ứng dụng chạy qua XWayland (`~/.config/plasma-workspace/env/fcitx5.sh`). Đừng tự chạy `fcitx5 -r` trong Plasma: bản đó không nhận được bộ gõ Wayland của KWin.
 - **Trình duyệt, ứng dụng Chromium/Electron** (Brave, Chrome, Chromium, Edge, Vivaldi, VS Code, Claude, Discord, Slack, Obsidian): chạy Wayland gốc nên cần cờ `--enable-wayland-ime --wayland-text-input-version=3`. Script hỏi trước, rồi thêm cờ vào bản riêng của desktop file trong `~/.local/share/applications/` (file hệ thống giữ nguyên). Khi ứng dụng cập nhật desktop file của nó, chạy lại `./install.sh` hoặc xoá bản riêng. Thoát hẳn rồi mở lại ứng dụng từ menu để có tác dụng.
+- **Thông báo**: gói dunst và Plasma cùng khai báo dịch vụ thông báo qua D-Bus; tuỳ máy, D-Bus có thể bật dunst trong Plasma làm Plasma mất thông báo. Script tạo `~/.local/share/dbus-1/services/org.knopwob.dunst.service` để chọn theo phiên: i3 dùng dunst, Plasma dùng Plasma.
 - **Đăng xuất i3 bằng menu nguồn** (Win+Shift+E → Log out) hoặc Win+Shift+Esc. Hai cách này chạy `~/.config/i3/scripts/logout.sh`: xoá biến môi trường X11 của i3 khỏi systemd và kết thúc hẳn phiên. Nếu chỉ thoát i3 rồi vào ngay Plasma Wayland, KDE có thể nhận sai màn hình và mất thanh taskbar.
 
 ## Laptop MSI
 
-Nếu máy có module [msi-ec](https://github.com/BeardOverflow/msi-ec), script hỏi có gắn **Power mode** với chế độ của MSI không: Performance → turbo, Balanced → comfort, Power saver → eco. Phần này nằm trong `extras/msi/`.
+Nếu máy có module [msi-ec](https://github.com/BeardOverflow/msi-ec), script hỏi có gắn **Power mode** với chế độ của MSI không: Performance → turbo, Balanced → comfort, Power saver → eco. Phần này nằm trong `extras/msi/`. Máy không có msi-ec (kể cả máy MSI mà msi-ec chưa hỗ trợ firmware) thì menu nguồn không hiện chữ "MSI".
 
 ## Gỡ / quay lại cấu hình cũ
 
 1. Chép lại các file trong `~/.config-backup-i3-<ngày-giờ>/` về `~/.config/`.
 2. Xoá đoạn giữa `# >>> i3-dotfiles >>>` và `# <<< i3-dotfiles <<<` trong `~/.xsessionrc`.
-3. Phần Plasma (nếu có): System Settings → Keyboard → Virtual Keyboard → None; xoá `~/.config/plasma-workspace/env/fcitx5.sh` và các desktop file đã thêm cờ trong `~/.local/share/applications/` (bản cũ nếu có nằm ở `~/.config-backup-i3-<ngày-giờ>/local-applications/`).
+3. Phần Plasma (nếu có): System Settings → Keyboard → Virtual Keyboard → None; xoá `~/.config/plasma-workspace/env/fcitx5.sh`, `~/.local/share/dbus-1/services/org.knopwob.dunst.service` và các desktop file đã thêm cờ trong `~/.local/share/applications/` (bản cũ nếu có nằm ở `~/.config-backup-i3-<ngày-giờ>/local-applications/`).
 
 ## Cấu trúc
 
