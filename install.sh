@@ -102,7 +102,7 @@ BK="$HOME/.config-backup-i3-$(date +%Y%m%d-%H%M%S)"
 say "Sao lưu cấu hình cũ vào $BK"
 for f in i3 polybar picom rofi dunst kitty gammastep fish/config.fish fish/functions/fish_prompt.fish \
          fish/functions/fish_right_prompt.fish fcitx5/profile autostart/picom.desktop xdg-desktop-portal/i3-portals.conf \
-         plasma-workspace/env/fcitx5.sh; do
+         plasma-workspace/env/fcitx5.sh plasma-workspace/env/i3-dotfiles.sh; do
   if [ -e "$CONF/$f" ]; then
     run mkdir -p "$BK/$(dirname "$f")"
     run cp -a "$CONF/$f" "$BK/$f"
@@ -270,6 +270,14 @@ if [ -f /usr/share/wayland-sessions/plasma.desktop ] && has kwriteconfig6 &&
     has kbuildsycoca6 && run kbuildsycoca6 >/dev/null 2>&1
     PLASMA_IM=1
   fi
+fi
+
+# Vào Plasma Wayland ngay sau i3: dọn biến môi trường X11 (QT_QPA_PLATFORM=xcb) và Fcitx5
+# mà phiên i3 để lại, nếu không Plasma mất taskbar và không gõ được tiếng Việt
+if [ -f /usr/share/wayland-sessions/plasma.desktop ]; then
+  info "~/.config/plasma-workspace/env/i3-dotfiles.sh: dọn đồ phiên i3 để lại khi vào Plasma Wayland"
+  run mkdir -p "$CONF/plasma-workspace/env"
+  run cp "$HERE/extras/plasma/i3-dotfiles-env.sh" "$CONF/plasma-workspace/env/i3-dotfiles.sh"
 fi
 
 # Thông báo: gói dunst và Plasma cùng khai báo khởi động dịch vụ org.freedesktop.Notifications

@@ -84,7 +84,8 @@ Máy cài Kubuntu (hoặc có Plasma) vẫn dùng Plasma Wayland bình thường
 - **Gõ tiếng Việt trong Plasma Wayland**: script cho KWin tự khởi động Fcitx5 (giống System Settings → Keyboard → Virtual Keyboard → Fcitx 5) và đặt `XMODIFIERS` cho ứng dụng chạy qua XWayland (`~/.config/plasma-workspace/env/fcitx5.sh`). Đừng tự chạy `fcitx5 -r` trong Plasma: bản đó không nhận được bộ gõ Wayland của KWin.
 - **Trình duyệt, ứng dụng Chromium/Electron** (Brave, Chrome, Chromium, Edge, Vivaldi, VS Code, Claude, Discord, Slack, Obsidian): chạy Wayland gốc nên cần cờ `--enable-wayland-ime --wayland-text-input-version=3`. Script hỏi trước, rồi thêm cờ vào bản riêng của desktop file trong `~/.local/share/applications/` (file hệ thống giữ nguyên). Khi ứng dụng cập nhật desktop file của nó, chạy lại `./install.sh` hoặc xoá bản riêng. Thoát hẳn rồi mở lại ứng dụng từ menu để có tác dụng.
 - **Thông báo**: gói dunst và Plasma cùng khai báo dịch vụ thông báo qua D-Bus; tuỳ máy, D-Bus có thể bật dunst trong Plasma làm Plasma mất thông báo. Script tạo `~/.local/share/dbus-1/services/org.knopwob.dunst.service` để chọn theo phiên: i3 dùng dunst, Plasma dùng Plasma.
-- **Đăng xuất i3 bằng menu nguồn** (Win+Shift+E → Log out) hoặc Win+Shift+Esc. Hai cách này chạy `~/.config/i3/scripts/logout.sh`: xoá biến môi trường X11 của i3 khỏi systemd, dừng các tiến trình nền còn sót trong phiên (trừ i3, Xorg và tiến trình của SDDM), rồi thoát i3 bình thường để SDDM hiện lại màn hình đăng nhập. Nếu chỉ thoát i3 rồi vào ngay Plasma Wayland, KDE có thể nhận sai màn hình và mất thanh taskbar.
+- **Đăng xuất i3 bằng menu nguồn** (Win+Shift+E → Log out) hoặc Win+Shift+Esc. Hai cách này chạy `~/.config/i3/scripts/logout.sh`: xoá biến môi trường X11 của i3 khỏi systemd (nhất là `QT_QPA_PLATFORM=xcb` do SDDM đặt cho phiên X11), dừng các tiến trình nền còn sót trong phiên (trừ i3, Xorg và tiến trình của SDDM) và fcitx5, rồi thoát i3 bình thường để SDDM hiện lại màn hình đăng nhập. Nếu không, Plasma Wayland vào ngay sau đó chạy bằng X11 (mất taskbar) và fcitx5 cũ chiếm chỗ bộ gõ của KWin (không gõ được tiếng Việt).
+- **Phòng khi i3 thoát kiểu khác** (bị lỗi, thoát bằng lệnh): `~/.config/plasma-workspace/env/i3-dotfiles.sh` chạy lúc đăng nhập Plasma Wayland, đặt lại `QT_QPA_PLATFORM=wayland;xcb` nếu còn `xcb` và dừng fcitx5 còn sót từ phiên X11.
 
 ## Laptop MSI
 
@@ -94,7 +95,7 @@ Nếu máy có module [msi-ec](https://github.com/BeardOverflow/msi-ec), script 
 
 1. Chép lại các file trong `~/.config-backup-i3-<ngày-giờ>/` về `~/.config/`.
 2. Xoá đoạn giữa `# >>> i3-dotfiles >>>` và `# <<< i3-dotfiles <<<` trong `~/.xsessionrc`.
-3. Phần Plasma (nếu có): System Settings → Keyboard → Virtual Keyboard → None; xoá `~/.config/plasma-workspace/env/fcitx5.sh`, `~/.local/share/dbus-1/services/org.knopwob.dunst.service` và các desktop file đã thêm cờ trong `~/.local/share/applications/` (bản cũ nếu có nằm ở `~/.config-backup-i3-<ngày-giờ>/local-applications/`).
+3. Phần Plasma (nếu có): System Settings → Keyboard → Virtual Keyboard → None; xoá `~/.config/plasma-workspace/env/fcitx5.sh`, `~/.config/plasma-workspace/env/i3-dotfiles.sh`, `~/.local/share/dbus-1/services/org.knopwob.dunst.service` và các desktop file đã thêm cờ trong `~/.local/share/applications/` (bản cũ nếu có nằm ở `~/.config-backup-i3-<ngày-giờ>/local-applications/`).
 
 ## Cấu trúc
 
@@ -105,6 +106,7 @@ config/                 chép vào ~/.config
   polybar/ picom/ rofi/ dunst/ kitty/ fish/ gammastep/ fcitx5/ autostart/
 fonts/                  Material Design Icons (font icon của thanh trên)
 extras/msi/             liên kết Power mode ↔ chế độ MSI (chỉ cho máy có msi-ec)
+extras/plasma/          dọn đồ phiên i3 để lại khi vào Plasma Wayland
 ```
 
 ## Ghi chú
