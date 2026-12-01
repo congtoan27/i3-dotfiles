@@ -6,6 +6,15 @@
 icon() { printf "<span font='Material Design Icons 13'>%s</span>   %s" "$1" "$2"; }
 menu() { rofi -dmenu -i -no-custom -markup-rows -format i -p "$1" -theme-str 'window { width: 400px; }'; }
 confirm() { [ "$(printf '%s\n' "Cancel" "$1" | menu "$1?")" = 1 ]; }
+# Chế độ nguồn hiện tại, đọc thẳng qua D-Bus (~5 ms) thay vì powerprofilesctl (Python, ~100 ms)
+profile() {
+  local v
+  v=$(busctl get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles \
+        org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null ||
+      busctl get-property net.hadess.PowerProfiles /net/hadess/PowerProfiles \
+        net.hadess.PowerProfiles ActiveProfile 2>/dev/null) || { powerprofilesctl get 2>/dev/null; return; }
+  v=${v#s \"}; printf '%s' "${v%\"}"
+}
 
 choice=$(printf '%s\n' \
   "$(icon '' 'Lock')" \
@@ -13,12 +22,12 @@ choice=$(printf '%s\n' \
   "$(icon '' 'Log out')" \
   "$(icon '' 'Restart')" \
   "$(icon '' 'Shut down')" \
-  "$(icon '' "Power mode: $(powerprofilesctl get 2>/dev/null)  <span alpha='60%'>MSI $(cat /sys/devices/platform/msi-ec/shift_mode 2>/dev/null)</span>")" | menu 'Power')
+  "$(icon '' "Power mode: $(profile)  <span alpha='60%'>MSI $(cat /sys/devices/platform/msi-ec/shift_mode 2>/dev/null)</span>")" | menu 'Power')
 
 case "$choice" in
   0) loginctl lock-session ;;
   1) systemctl suspend ;;
-  2) confirm 'Log out'   && i3-msg exit ;;
+  2) confirm 'Log out'   && exec "$HOME/.config/i3/scripts/logout.sh" ;;
   3) confirm 'Restart'   && systemctl reboot ;;
   4) confirm 'Shut down' && systemctl poweroff ;;
   5) # Chế độ nguồn: hiệu năng cao / cân bằng / tiết kiệm pin

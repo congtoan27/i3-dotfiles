@@ -64,7 +64,7 @@ rows=(
   "Win + Esc|Lock screen|exec loginctl lock-session"
   "Win + Shift + E|Power: lock, sleep, log out, restart, shut down, power mode|exec $S/power.sh"
   "Power button|Same power menu (does not shut down at once)|exec $S/power.sh"
-  "Win + Shift + Esc|Exit i3 (if the power menu fails)|exec i3-nagbar -t warning -m 'Exit i3?' -B 'Exit' 'i3-msg exit'"
+  "Win + Shift + Esc|Exit i3 (if the power menu fails)|exec i3-nagbar -t warning -m 'Exit i3?' -B 'Exit' '$S/logout.sh || i3-msg exit'"
   "Win + Shift + C|Reload i3 config|reload"
   "Win + Shift + R|Restart i3 (keeps windows)|restart"
 )
@@ -74,15 +74,20 @@ if command -v mcontrolcenter >/dev/null; then
   rows+=("--|MSI|" "MControlCenter|Fans, Cooler Boost, battery charge limit|exec mcontrolcenter")
 fi
 
-esc() { local s=${1//&/&amp;}; s=${s//</&lt;}; printf '%s' "${s//>/&gt;}"; }
+# Đổi & < > để rofi không hiểu nhầm là markup; kết quả để trong biến e.
+# Không dùng $(…) trong vòng lặp: mỗi lần là một tiến trình con, 60 dòng chậm thấy rõ.
+esc() { e=${1//&/&amp;}; e=${e//</&lt;}; e=${e//>/&gt;}; }
 
 lines=()
 for r in "${rows[@]}"; do
-  IFS='|' read -r key desc _ <<<"$r"
+  key=${r%%|*}; rest=${r#*|}; desc=${rest%%|*}
   if [ "$key" = "--" ]; then
-    lines+=("<span foreground='#8fa8c4'>$(esc "$desc")</span>")
+    esc "$desc"
+    lines+=("<span foreground='#8fa8c4'>$e</span>")
   else
-    lines+=("<span font_family='Noto Sans Mono' font_weight='medium' foreground='#d6d6d6'>$(printf '%-24s' "$(esc "$key")")</span><span foreground='#80858c'>$(esc "$desc")</span>")
+    esc "$key"; printf -v key '%-24s' "$e"
+    esc "$desc"
+    lines+=("<span font_family='Noto Sans Mono' font_weight='medium' foreground='#d6d6d6'>$key</span><span foreground='#80858c'>$e</span>")
   fi
 done
 

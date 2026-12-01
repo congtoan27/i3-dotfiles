@@ -177,7 +177,7 @@ bindsym $mod+Shift+0 move container to workspace number 10
 # i3
 bindsym $mod+Shift+c reload
 bindsym $mod+Shift+r restart
-bindsym $mod+Shift+Escape exec i3-nagbar -t warning -m 'Exit i3?' -B 'Exit' 'i3-msg exit'
+bindsym $mod+Shift+Escape exec i3-nagbar -t warning -m 'Exit i3?' -B 'Exit' '$scripts/logout.sh || i3-msg exit'
 
 # Đổi kích thước: Win+R, rồi mũi tên; Enter hoặc Esc để thoát
 mode "resize" {

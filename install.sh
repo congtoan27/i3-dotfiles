@@ -51,6 +51,8 @@ info "Ví mật khẩu sẽ dùng: $([ $KEYRING = kde ] && echo KWallet || echo 
 
 # ── 1. Cài gói ─────────────────────────────────────────────────
 PKGS=(
+  # i3 chạy trên Xorg; Ubuntu/Kubuntu 26.04 chỉ cài sẵn Wayland nên phải cài thêm
+  xserver-xorg
   i3-wm i3lock xss-lock polybar picom rofi dunst libnotify-bin
   kitty fish feh x11-xserver-utils xinput
   brightnessctl playerctl pulseaudio-utils flameshot pavucontrol
@@ -76,16 +78,20 @@ if [ "$NOSUDO" = 1 ]; then
 else
   say "Cài gói (cần mật khẩu sudo)"
   run sudo apt-get update
+  # Hỏi apt một lần cho mọi gói (hỏi từng gói mất gần 1 giây): gói có Candidate là cài được
+  declare -A ok=()
+  while read -r p; do ok[$p]=1; done < <(apt-cache policy "${PKGS[@]}" 2>/dev/null |
+    awk '/^[^ ]/ { p = $0; sub(/:$/, "", p) } /^  Candidate:/ && $2 != "(none)" { print p }')
   avail=(); missing=()
   for p in "${PKGS[@]}"; do
-    if apt-cache show "$p" >/dev/null 2>&1; then avail+=("$p"); else missing+=("$p"); fi
+    if [ -n "${ok[$p]:-}" ]; then avail+=("$p"); else missing+=("$p"); fi
   done
   [ ${#missing[@]} -gt 0 ] && warn "Bản phân phối này không có (bỏ qua): ${missing[*]}"
   run sudo apt-get install -y "${avail[@]}"
 
   # brightnessctl cần nhóm video; ddcutil bản cũ (1.x) cần nhóm i2c
   for g in video i2c; do
-    if getent group "$g" >/dev/null && ! id -nG "$USER" | grep -qw "$g"; then
+    if getent group "$g" >/dev/null && [[ " $(id -nG "$USER") " != *" $g "* ]]; then
       run sudo usermod -aG "$g" "$USER"; RELOGIN=1
     fi
   done
@@ -95,7 +101,8 @@ fi
 BK="$HOME/.config-backup-i3-$(date +%Y%m%d-%H%M%S)"
 say "Sao lưu cấu hình cũ vào $BK"
 for f in i3 polybar picom rofi dunst kitty gammastep fish/config.fish fish/functions/fish_prompt.fish \
-         fish/functions/fish_right_prompt.fish fcitx5/profile autostart/picom.desktop xdg-desktop-portal/i3-portals.conf; do
+         fish/functions/fish_right_prompt.fish fcitx5/profile autostart/picom.desktop xdg-desktop-portal/i3-portals.conf \
+         plasma-workspace/env/fcitx5.sh; do
   if [ -e "$CONF/$f" ]; then
     run mkdir -p "$BK/$(dirname "$f")"
     run cp -a "$CONF/$f" "$BK/$f"
@@ -208,7 +215,64 @@ if [ "$DRY" = 0 ]; then
   printf '%s\n' "$portals" > "$CONF/xdg-desktop-portal/i3-portals.conf"
 fi
 
-# ── 5. Riêng laptop MSI có msi-ec: Power mode đổi luôn chế độ MSI ──
+# ── 5. Máy có cả Plasma Wayland: gõ tiếng Việt bằng Fcitx5 ở đó ─
+# Phần ~/.xsessionrc ở trên chỉ áp dụng cho phiên i3. Trong Plasma Wayland:
+#  - KWin phải tự khởi động Fcitx5 (System Settings → Keyboard → Virtual Keyboard → Fcitx 5)
+#    thì ứng dụng Wayland mới nhận bộ gõ; tự chạy fcitx5 không có tác dụng.
+#  - Ứng dụng chạy qua XWayland cần XMODIFIERS.
+#  - Trình duyệt / ứng dụng nhân Chromium, Electron chạy Wayland gốc cần thêm cờ IME.
+PLASMA_IM=0
+if [ -f /usr/share/wayland-sessions/plasma.desktop ] && has kwriteconfig6 &&
+   { [ -f /usr/share/applications/org.fcitx.Fcitx5.desktop ] || [ "$DRY" = 1 ]; }; then
+  say "Plasma Wayland: bộ gõ Fcitx5"
+  fcitx_desktop=/usr/share/applications/org.fcitx.Fcitx5.desktop
+  im=$(kreadconfig6 --file kwinrc --group Wayland --key InputMethod 2>/dev/null || true)
+  if [ "$im" = "$fcitx_desktop" ]; then
+    info "KWin đã dùng Fcitx 5 làm bàn phím ảo"
+  elif [ -z "$im" ] || ask "KWin đang dùng bàn phím ảo khác ($(basename "$im")). Đổi sang Fcitx 5?"; then
+    run kwriteconfig6 --notify --file kwinrc --group Wayland --key InputMethod "$fcitx_desktop"
+    info "KWin sẽ tự chạy Fcitx5 khi đăng nhập Plasma"; PLASMA_IM=1
+  fi
+
+  info "~/.config/plasma-workspace/env/fcitx5.sh: XMODIFIERS cho ứng dụng chạy qua XWayland"
+  if [ "$DRY" = 0 ]; then
+    mkdir -p "$CONF/plasma-workspace/env"
+    printf '%s\n' "# Do i3-dotfiles/install.sh tạo. Fcitx5 cho ứng dụng chạy qua XWayland trong Plasma Wayland;" \
+      "# ứng dụng Wayland gốc dùng bộ gõ do KWin khởi động." "export XMODIFIERS=@im=fcitx" \
+      > "$CONF/plasma-workspace/env/fcitx5.sh"
+  fi
+
+  # Thêm cờ vào bản riêng của desktop file trong ~/.local/share/applications (file hệ thống giữ nguyên)
+  ime_flags="--enable-wayland-ime --wayland-text-input-version=3"
+  A="$HOME/.local/share/applications"
+  apps=(); flagged=()
+  for id in brave-browser.desktop com.brave.Browser.desktop brave-origin.desktop com.brave.Origin.desktop \
+            google-chrome.desktop chromium.desktop chromium-browser.desktop microsoft-edge.desktop \
+            vivaldi-stable.desktop code.desktop com.anthropic.Claude.desktop discord.desktop \
+            slack.desktop obsidian.desktop; do
+    src="$A/$id"; [ -f "$src" ] || src="/usr/share/applications/$id"
+    [ -f "$src" ] || continue
+    if grep -q -- '--enable-wayland-ime' "$src"; then flagged+=("${id%.desktop}")
+    elif grep -qE '^Exec=(env |")' "$src"; then warn "$id: dòng Exec lạ, không thêm cờ được"
+    else apps+=("$id"); fi
+  done
+  [ ${#flagged[@]} -gt 0 ] && info "đã có cờ gõ tiếng Việt: ${flagged[*]}"
+  if [ ${#apps[@]} -gt 0 ] && ask "Thêm cờ gõ tiếng Việt trên Wayland cho: ${apps[*]%.desktop}?"; then
+    for id in "${apps[@]}"; do
+      src="$A/$id"; [ -f "$src" ] || src="/usr/share/applications/$id"
+      if [ "$DRY" = 1 ]; then info "$id: sẽ thêm cờ (bản riêng trong ~/.local/share/applications)"; continue; fi
+      mkdir -p "$A"
+      if [ -f "$A/$id" ]; then mkdir -p "$BK/local-applications"; cp -a "$A/$id" "$BK/local-applications/"; fi
+      sed -E "s#^(Exec=[^ ]+)#\1 $ime_flags#" "$src" > "$A/$id.tmp" && mv "$A/$id.tmp" "$A/$id"
+      info "$id: đã thêm cờ (bản riêng trong ~/.local/share/applications)"
+    done
+    has update-desktop-database && run update-desktop-database "$A"
+    has kbuildsycoca6 && run kbuildsycoca6 >/dev/null 2>&1
+    PLASMA_IM=1
+  fi
+fi
+
+# ── 6. Riêng laptop MSI có msi-ec: Power mode đổi luôn chế độ MSI ──
 if [ -d /sys/devices/platform/msi-ec ]; then
   say "Máy MSI có msi-ec"
   [ "$NOSUDO" = 1 ] && info "bỏ qua (--no-sudo): phần này cần sudo"
@@ -225,7 +289,7 @@ if [ -d /sys/devices/platform/msi-ec ]; then
   fi
 fi
 
-# ── 6. Shell mặc định ─────────────────────────────────────────
+# ── 7. Shell mặc định ─────────────────────────────────────────
 if has fish && [ "$(basename "${SHELL:-}")" != fish ]; then
   say "Shell"
   if [ "$NOSUDO" = 0 ] && ask "Đổi shell mặc định sang fish (dấu nhắc và màu đã cấu hình sẵn)?"; then
@@ -239,6 +303,7 @@ fi
 say "Xong"
 [ -f "$CONF/i3/images/wallpaper.png" ] || info "Hình nền: đặt ảnh của bạn tại ~/.config/i3/images/wallpaper.png (chưa có thì nền màu tối)."
 [ "$RELOGIN" = 1 ] && info "Bạn vừa được thêm vào nhóm video/i2c (chỉnh độ sáng): cần đăng xuất rồi đăng nhập lại."
+[ "$PLASMA_IM" = 1 ] && info "Plasma Wayland: đăng nhập lại Plasma và thoát hẳn rồi mở lại trình duyệt/ứng dụng để gõ tiếng Việt."
 info "Đăng xuất, ở màn hình đăng nhập chọn phiên \"i3\"."
 info "Trong i3: Win+F1 xem mọi phím tắt, Win+Shift+E để đăng xuất / tắt máy."
 [ "$DRY" = 1 ] && info "(đây là chạy thử, chưa thay đổi gì)"

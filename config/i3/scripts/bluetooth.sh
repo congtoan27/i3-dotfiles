@@ -26,7 +26,9 @@ turn_on() {
 
 # Danh sách "MAC tên" của thiết bị đã ghép
 paired() { bluetoothctl devices Paired | awk '$1 == "Device" { mac = $2; $1 = $2 = ""; sub(/^ +/, ""); print mac " " $0 }'; }
-connected() { bluetoothctl info "$1" | grep -q 'Connected: yes'; }
+# Thiết bị đang kết nối: hỏi bluetoothctl một lần cho cả menu (conn = " MAC MAC … ")
+# thay vì một lần cho mỗi thiết bị
+connected() { [[ $conn == *" $1 "* ]]; }
 
 scan_and_pair() {
   note "Searching for devices (10 s)…"
@@ -54,6 +56,7 @@ if ! powered; then
 fi
 
 mapfile -t devs < <(paired)
+conn=" $(bluetoothctl devices Connected | awk '$1 == "Device" { printf "%s ", $2 }')"
 rows=()
 for d in "${devs[@]}"; do
   if connected "${d%% *}"; then

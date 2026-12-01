@@ -31,7 +31,8 @@ Script sẽ:
 2. **Sao lưu** cấu hình cũ vào `~/.config-backup-i3-<ngày-giờ>/` trước khi chép.
 3. Chép cấu hình vào `~/.config/`, cài font icon vào `~/.local/share/fonts/`.
 4. Tự chỉnh theo máy: tên pin, picom/polybar bản cũ, ví mật khẩu (KWallet hoặc GNOME Keyring) để trình duyệt và ứng dụng không bắt đăng nhập lại trong i3.
-5. Hỏi có đổi shell mặc định sang fish không.
+5. Máy có cả KDE Plasma (Wayland): chỉnh để gõ tiếng Việt bằng Fcitx5 trong Plasma luôn (xem [Dùng chung với KDE Plasma](#dùng-chung-với-kde-plasma-wayland)).
+6. Hỏi có đổi shell mặc định sang fish không.
 
 Chạy lại script nhiều lần vẫn an toàn.
 
@@ -76,6 +77,14 @@ Win = phím Windows. Danh sách đầy đủ: **Win+F1** (gõ để tìm, Enter 
 - **Ứng dụng mặc định** (file, cài đặt, máy tính…): `~/.config/i3/scripts/apps.sh` tự chọn cái đã cài (Dolphin, Nautilus, Nemo, Thunar…).
 - **Hiệu ứng**: các số `duration` trong `~/.config/picom/picom.conf`; Win+Shift+P tắt/bật picom.
 
+## Dùng chung với KDE Plasma (Wayland)
+
+Máy cài Kubuntu (hoặc có Plasma) vẫn dùng Plasma Wayland bình thường song song với i3:
+
+- **Gõ tiếng Việt trong Plasma Wayland**: script cho KWin tự khởi động Fcitx5 (giống System Settings → Keyboard → Virtual Keyboard → Fcitx 5) và đặt `XMODIFIERS` cho ứng dụng chạy qua XWayland (`~/.config/plasma-workspace/env/fcitx5.sh`). Đừng tự chạy `fcitx5 -r` trong Plasma: bản đó không nhận được bộ gõ Wayland của KWin.
+- **Trình duyệt, ứng dụng Chromium/Electron** (Brave, Chrome, Chromium, Edge, Vivaldi, VS Code, Claude, Discord, Slack, Obsidian): chạy Wayland gốc nên cần cờ `--enable-wayland-ime --wayland-text-input-version=3`. Script hỏi trước, rồi thêm cờ vào bản riêng của desktop file trong `~/.local/share/applications/` (file hệ thống giữ nguyên). Khi ứng dụng cập nhật desktop file của nó, chạy lại `./install.sh` hoặc xoá bản riêng. Thoát hẳn rồi mở lại ứng dụng từ menu để có tác dụng.
+- **Đăng xuất i3 bằng menu nguồn** (Win+Shift+E → Log out) hoặc Win+Shift+Esc. Hai cách này chạy `~/.config/i3/scripts/logout.sh`: xoá biến môi trường X11 của i3 khỏi systemd và kết thúc hẳn phiên. Nếu chỉ thoát i3 rồi vào ngay Plasma Wayland, KDE có thể nhận sai màn hình và mất thanh taskbar.
+
 ## Laptop MSI
 
 Nếu máy có module [msi-ec](https://github.com/BeardOverflow/msi-ec), script hỏi có gắn **Power mode** với chế độ của MSI không: Performance → turbo, Balanced → comfort, Power saver → eco. Phần này nằm trong `extras/msi/`.
@@ -84,6 +93,7 @@ Nếu máy có module [msi-ec](https://github.com/BeardOverflow/msi-ec), script 
 
 1. Chép lại các file trong `~/.config-backup-i3-<ngày-giờ>/` về `~/.config/`.
 2. Xoá đoạn giữa `# >>> i3-dotfiles >>>` và `# <<< i3-dotfiles <<<` trong `~/.xsessionrc`.
+3. Phần Plasma (nếu có): System Settings → Keyboard → Virtual Keyboard → None; xoá `~/.config/plasma-workspace/env/fcitx5.sh` và các desktop file đã thêm cờ trong `~/.local/share/applications/` (bản cũ nếu có nằm ở `~/.config-backup-i3-<ngày-giờ>/local-applications/`).
 
 ## Cấu trúc
 
@@ -99,4 +109,5 @@ extras/msi/             liên kết Power mode ↔ chế độ MSI (chỉ cho m�
 ## Ghi chú
 
 - Đã thử trên Debian 13 (trixie). Ubuntu 24.04 / Mint 22 dùng picom 11 nên không có hiệu ứng phóng to/trượt (vẫn có mờ dần).
+- Ubuntu / Kubuntu 26.04 chỉ cài sẵn phiên Wayland, không có Xorg; script cài thêm `xserver-xorg` để có phiên i3.
 - Font `fonts/materialdesignicons-webfont.ttf`: Material Design Icons 1.6.50, giấy phép SIL Open Font License 1.1 (icon: CC-BY), xem `fonts/LICENSE-materialdesignicons.txt`.
