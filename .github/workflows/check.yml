@@ -34,3 +34,18 @@ jobs:
 
       - name: Chạy thử install.sh --dry-run
         run: ./install.sh --dry-run </dev/null
+
+  # i3 -C không kiểm tra phần lệnh: chạy i3 thật trên Xvfb và gửi từng lệnh của cấu hình
+  i3-commands:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cài i3 và Xvfb
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends i3-wm xvfb
+          i3 --version
+
+      - name: Kiểm tra mọi lệnh i3 (phím tắt, for_window, Win+F1)
+        run: tests/i3-commands.sh
