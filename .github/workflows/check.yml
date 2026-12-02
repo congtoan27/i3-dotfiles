@@ -1,0 +1,36 @@
+# Tự kiểm tra mỗi lần push: cú pháp mọi script, ShellCheck, chạy thử install.sh (không cài gì)
+name: Kiểm tra
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cú pháp script (sh = dash, bash, python)
+        run: |
+          set -e
+          for f in $(git ls-files); do
+            case "$(head -n1 "$f" | tr -d '\0')" in
+              '#!/bin/sh'*)  echo "dash -n $f"; dash -n "$f" ;;
+              *bash*)        echo "bash -n $f"; bash -n "$f" ;;
+              *python3*)     echo "py_compile $f"; python3 -m py_compile "$f" ;;
+            esac
+          done
+          # file được Plasma đọc bằng sh, không có dòng #!
+          dash -n extras/plasma/i3-dotfiles-env.sh
+
+      - name: ShellCheck (chỉ báo lỗi)
+        run: |
+          shellcheck --version | head -2
+          git ls-files | while read -r f; do
+            case "$(head -n1 "$f" | tr -d '\0')" in '#!/bin/sh'*|*bash*) echo "$f" ;; esac
+          done | xargs shellcheck -S error
+          shellcheck -S error -s sh extras/plasma/i3-dotfiles-env.sh
+
+      - name: Chạy thử install.sh --dry-run
+        run: ./install.sh --dry-run </dev/null
