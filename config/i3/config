@@ -68,7 +68,8 @@ for_window [class="(?i)^pavucontrol$"] floating enable, resize set 900 650, move
 for_window [class="kcmshell6"] floating enable, resize set 900 650, move position center
 for_window [class="(?i)mcontrolcenter"] floating enable, move position center
 # Video Picture-in-Picture (Brave): nổi ở góc dưới phải, luôn hiện kể cả khi đổi workspace
-for_window [title="(?i)^picture.in.picture$"] floating enable, sticky enable, resize set 480 270, move position 1420 790
+# Kích thước và vị trí theo % màn hình đang dùng (màn 1920x1080: 480x270, cách mép ~20 px)
+for_window [title="(?i)^picture.in.picture$"] floating enable, sticky enable, resize set 25 ppt 25 ppt, move position 74 ppt 73 ppt
 
 # Ứng dụng
 bindsym $mod+Return exec $term
