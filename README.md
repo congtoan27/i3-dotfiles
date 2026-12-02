@@ -121,7 +121,7 @@ không được ra `QT_QPA_PLATFORM=xcb`.
 
 **Lúc khởi động hiện vài dòng `ACPI BIOS Error` / `ACPI Error`.** Lỗi trong BIOS của máy, vô hại. Muốn ẩn thì thêm `loglevel=3` vào dòng `GRUB_CMDLINE_LINUX_DEFAULT` trong `/etc/default/grub`, chạy `sudo update-grub` rồi khởi động lại.
 
-**Xem log.** Thanh trên: `$XDG_RUNTIME_DIR/polybar.log`. Phiên i3 (Xorg và lỗi của i3): `journalctl --user -b -t sddm-helper-start-x11user`.
+**Xem log.** Thanh trên: `$XDG_RUNTIME_DIR/polybar.log`. Phiên i3 (Xorg và lỗi của i3): `journalctl --user -b -t sddm-helper-start-x11user`; máy bị treo phải khởi động lại thì xem lần khởi động trước bằng `-b -1` thay cho `-b`.
 
 ## Gỡ / quay lại cấu hình cũ
 
