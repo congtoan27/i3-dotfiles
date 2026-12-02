@@ -33,7 +33,9 @@ check_disk() {
 }
 
 check_updates() {
-  n=$(apt list --upgradable 2>/dev/null | grep -c upgradable)
+  # Chỉ đếm gói mà "apt upgrade" sẽ cài thật. "apt list --upgradable" đếm cả gói bị giữ lại
+  # (vd. bản cập nhật Ubuntu phát hành dần - phased), cài xong thông báo vẫn còn.
+  n=$(apt-get -s -o Debug::NoLocking=1 -o APT::Get::Upgrade-Allow-New=true upgrade 2>/dev/null | grep -c '^Inst ')
   [ "$n" -gt 0 ] || return
   # nhắc lại khi số bản cập nhật thay đổi, hoặc sau 24 giờ
   [ "$(cat "$state/updates" 2>/dev/null)" = "$n" ] && recent updates && return
