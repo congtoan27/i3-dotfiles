@@ -139,6 +139,7 @@ config/                 chép vào ~/.config
 fonts/                  Material Design Icons (font icon của thanh trên)
 extras/msi/             liên kết Power mode ↔ chế độ MSI (chỉ cho máy có msi-ec)
 extras/plasma/          dọn đồ phiên i3 để lại khi vào Plasma Wayland
+tests/i3-commands.sh    chạy i3 thật trên X riêng, kiểm tra cú pháp mọi lệnh i3 (phím tắt, for_window, Win+F1)
 ```
 
 ## Ghi chú
