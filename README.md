@@ -36,6 +36,16 @@ Script sẽ:
 
 Chạy lại script nhiều lần vẫn an toàn.
 
+## Cập nhật
+
+```bash
+cd i3-dotfiles
+git pull
+./install.sh
+```
+
+Cấu hình cũ được sao lưu như lần cài đầu. Đang ở trong i3 thì bấm Win+Shift+R để nạp lại, hoặc đăng xuất rồi đăng nhập lại.
+
 ## Phím tắt chính
 
 Win = phím Windows. Danh sách đầy đủ: **Win+F1** (gõ để tìm, Enter để chạy).
@@ -90,6 +100,28 @@ Máy cài Kubuntu (hoặc có Plasma) vẫn dùng Plasma Wayland bình thường
 ## Laptop MSI
 
 Nếu máy có module [msi-ec](https://github.com/BeardOverflow/msi-ec), script hỏi có gắn **Power mode** với chế độ của MSI không: Performance → turbo, Balanced → comfort, Power saver → eco. Phần này nằm trong `extras/msi/`. Máy không có msi-ec (kể cả máy MSI mà msi-ec chưa hỗ trợ firmware) thì menu nguồn không hiện chữ "MSI".
+
+## Khắc phục sự cố
+
+**Đăng xuất i3 xong màn hình đen, không hiện màn hình đăng nhập.** Lỗi của `logout.sh` cũ (đã sửa, hãy [cập nhật](#cập-nhật)). Để thoát: Ctrl+Alt+F3, đăng nhập rồi chạy `sudo systemctl restart sddm`.
+
+**Vào Plasma Wayland sau i3 thì mất thanh taskbar hoặc không gõ được tiếng Việt.** Đăng xuất i3 bằng menu nguồn (Win+Shift+E → Log out). Nếu vẫn bị, đăng xuất Plasma rồi đăng nhập lại: `~/.config/plasma-workspace/env/i3-dotfiles.sh` sẽ dọn những gì phiên i3 để lại. Kiểm tra:
+
+```bash
+systemctl --user show-environment | grep QT_QPA_PLATFORM
+```
+
+không được ra `QT_QPA_PLATFORM=xcb`.
+
+**Không gõ được tiếng Việt trong Brave, Chrome, VS Code, Claude… trên Plasma Wayland.** Chạy lại `./install.sh`, đồng ý thêm cờ gõ tiếng Việt, rồi thoát hẳn ứng dụng và mở lại từ menu. Đừng tự chạy `fcitx5 -r` trong Plasma: bản đó không nhận được bộ gõ Wayland của KWin.
+
+**Màn hình đăng nhập không có phiên i3.** Ubuntu/Kubuntu 26.04 không cài sẵn Xorg; `install.sh` cài `xserver-xorg`. Nếu đã chạy với `--no-sudo` thì cài tay: `sudo apt install xserver-xorg`.
+
+**Độ sáng không đổi khi bấm phím.** Lần cài đầu script thêm bạn vào nhóm `video`; cần đăng xuất rồi đăng nhập lại.
+
+**Lúc khởi động hiện vài dòng `ACPI BIOS Error` / `ACPI Error`.** Lỗi trong BIOS của máy, vô hại. Muốn ẩn thì thêm `loglevel=3` vào dòng `GRUB_CMDLINE_LINUX_DEFAULT` trong `/etc/default/grub`, chạy `sudo update-grub` rồi khởi động lại.
+
+**Xem log.** Thanh trên: `$XDG_RUNTIME_DIR/polybar.log`. Phiên i3 (Xorg và lỗi của i3): `journalctl --user -b -t sddm-helper-start-x11user`.
 
 ## Gỡ / quay lại cấu hình cũ
 
