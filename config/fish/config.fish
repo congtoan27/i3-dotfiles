@@ -1,3 +1,16 @@
+# Node.js cài bằng nvm (install.sh). nvm chỉ chạy trong bash nên:
+#  - ~/.nvm/current luôn trỏ tới bản Node đang dùng (NVM_SYMLINK_CURRENT), đưa vào PATH
+#  - hàm nvm gọi nvm qua bash: "nvm install 22", "nvm use 22", "nvm alias default 22"
+#    đổi bản Node cho mọi cửa sổ fish (không riêng từng cửa sổ như trong bash)
+if test -s ~/.nvm/nvm.sh
+    set -gx NVM_DIR ~/.nvm
+    set -gx NVM_SYMLINK_CURRENT true
+    fish_add_path --global --move ~/.nvm/current/bin
+    function nvm --description 'nvm (chạy qua bash)'
+        bash -c 'source "$NVM_DIR/nvm.sh" --no-use; nvm "$@"' nvm $argv
+    end
+end
+
 if status is-interactive
     set -g fish_greeting
 

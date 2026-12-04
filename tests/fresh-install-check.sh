@@ -1,0 +1,52 @@
+#!/bin/bash
+# Kiểm tra sau khi chạy "./install.sh -y" trên máy mới (CI chạy trong container Ubuntu 26.04 sạch).
+# Không kiểm tra phần cần phần cứng thật: driver NVIDIA, msi-ec, MControlCenter, phiên đồ hoạ.
+#   tests/fresh-install-check.sh
+set -u
+fail=0
+check() {   # check "tên" lệnh…   (lệnh thành công là đạt)
+  local name=$1; shift
+  if "$@" >/dev/null 2>&1; then printf 'OK   %s\n' "$name"; else printf 'LỖI %s\n' "$name"; fail=1; fi
+}
+C="$HOME/.config"; N="$HOME/.local/share/nvim"
+
+echo "== Gói"
+for c in i3 i3lock polybar picom rofi dunst kitty fish fcitx5 nvim rg fdfind gh git brave-origin claude-desktop timeshift; do
+  check "có lệnh $c" command -v "$c"
+done
+check "có Xorg (phiên i3)" test -x /usr/lib/xorg/Xorg
+check "có phiên i3 ở màn hình đăng nhập" test -f /usr/share/xsessions/i3.desktop
+
+echo "== Snap, kho apt"
+check "ghim chặn snapd" grep -qx 'Pin-Priority: -10' /etc/apt/preferences.d/nosnap.pref
+check "không cài snapd" bash -c '! dpkg-query -W -f="\${db:Status-Abbrev}" snapd 2>/dev/null | grep -q ^ii'
+check "kho Brave" test -s /etc/apt/sources.list.d/brave-browser-release.sources
+check "kho Claude Desktop" test -s /etc/apt/sources.list.d/claude-desktop.list
+
+echo "== Cấu hình"
+for f in i3/config i3/scripts/logout.sh polybar/config.ini picom/picom.conf rofi/config.rasi dunst/dunstrc \
+         kitty/kitty.conf fish/config.fish fcitx5/profile nvim/init.lua nvim/lazy-lock.json; do
+  check "~/.config/$f" test -s "$C/$f"
+done
+check "script i3 chạy được" test -x "$C/i3/scripts/logout.sh"
+check "~/.xsessionrc có khối i3-dotfiles" grep -q '>>> i3-dotfiles >>>' "$HOME/.xsessionrc"
+check "shell mặc định là fish" bash -c 'getent passwd "$USER" | cut -d: -f7 | grep -q fish'
+check "config.fish hợp lệ" fish -n "$C/fish/config.fish"
+
+echo "== Node.js (nvm)"
+check "có nvm" test -s "$HOME/.nvm/nvm.sh"
+check "~/.nvm/current/bin/node chạy" "$HOME/.nvm/current/bin/node" -v
+check "fish thấy node, npm" fish -c 'node -v; and npm -v'
+check "fish có lệnh nvm" fish -c 'nvm current'
+check "bash thấy node" bash -ic 'node -v'
+
+echo "== Neovim"
+check "plugin đã cài" test -d "$N/lazy/telescope.nvim/.git"
+check "blink.cmp có lõi đã biên dịch" bash -c "ls $N/lazy/blink.cmp/target/release/*.so"
+check "telescope-fzf-native đã build" bash -c "ls $N/lazy/telescope-fzf-native.nvim/build/*.so"
+for p in vtsls eslint-lsp prettierd lua-language-server; do check "Mason: $p" test -d "$N/mason/packages/$p"; done
+for p in tsx typescript javascript lua; do check "Tree-sitter: $p" test -s "$N/lazy/nvim-treesitter/parser/$p.so"; done
+check "Neovim mở không lỗi" nvim --headless \
+  "+lua if vim.v.errmsg ~= '' then io.stderr:write(vim.v.errmsg); vim.cmd('cq') end" +qa
+
+exit $fail

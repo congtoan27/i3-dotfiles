@@ -49,3 +49,33 @@ jobs:
 
       - name: Kiểm tra mọi lệnh i3 (phím tắt, for_window, Win+F1)
         run: tests/i3-commands.sh
+
+  # Cài thử như trên máy mới: container Ubuntu 26.04 sạch, người dùng thường có sudo,
+  # chạy ./install.sh -y hai lần (lần hai: chạy lại vẫn an toàn) rồi kiểm tra kết quả
+  fresh-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container: ubuntu:26.04
+    steps:
+      - name: Chuẩn bị container (apt không hỏi, người dùng thường có sudo)
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          echo 'debconf debconf/frontend select Noninteractive' | debconf-set-selections
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends sudo git ca-certificates
+          useradd -m -s /bin/bash tester
+          echo 'tester ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/tester
+
+      - uses: actions/checkout@v4
+
+      - name: ./install.sh -y (lần 1, máy mới)
+        run: |
+          cp -r "$GITHUB_WORKSPACE" /home/tester/i3-dotfiles
+          chown -R tester: /home/tester/i3-dotfiles
+          su - tester -c 'cd i3-dotfiles && ./install.sh -y'
+
+      - name: ./install.sh -y (lần 2, chạy lại)
+        run: su - tester -c 'cd i3-dotfiles && ./install.sh -y'
+
+      - name: Kiểm tra kết quả
+        run: su - tester -c 'bash i3-dotfiles/tests/fresh-install-check.sh'

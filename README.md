@@ -5,6 +5,8 @@ Cấu hình i3 đơn giản nhưng đủ chức năng cho laptop, cài bằng m�
 - Giao diện tối, gọn: thanh trên polybar, menu rofi, thông báo dunst, terminal kitty, shell fish.
 - Chữ Nhật chỉ ở vài chỗ dễ thấy: tên workspace 一 二 三 … trên thanh trên và màn hình khóa「ロック中」. Mọi chữ dùng để thao tác đều là tiếng Anh.
 - Cửa sổ tự xếp xoắn ốc kiểu Hyprland, hiệu ứng mở/đóng/trượt mượt (picom 12).
+- Neovim sẵn sàng code React/TypeScript và chạy test Playwright; Node.js cài bằng nvm.
+- Trên máy mới, một lệnh cài luôn (hỏi trước từng món): Brave Origin, Claude Desktop, Timeshift, chặn snap, driver NVIDIA, msi-ec và MControlCenter cho laptop MSI.
 
 ## Cài đặt
 
@@ -20,21 +22,22 @@ Tuỳ chọn:
 
 | Lệnh | Làm gì |
 |---|---|
-| `./install.sh` | Cài gói, chép cấu hình, hỏi trước các việc quan trọng |
+| `./install.sh` | Hỏi hết các lựa chọn ở đầu, rồi cài một mạch |
 | `./install.sh -y` | Đồng ý hết, không hỏi |
-| `./install.sh --dry-run` | Chỉ in ra những việc sẽ làm, không thay đổi gì |
+| `./install.sh --dry-run` | Chỉ in ra những việc sẽ làm, không thay đổi gì (`-y --dry-run`: xem cả các món tuỳ chọn) |
 | `./install.sh --no-sudo` | Không cài gói, chỉ chép cấu hình (máy đã có sẵn các gói) |
 
-Script sẽ:
+Script hỏi trước, sau đó tự làm:
 
-1. Cài các gói cần thiết bằng `apt` (gói nào bản phân phối không có thì bỏ qua và báo).
-2. **Sao lưu** cấu hình cũ vào `~/.config-backup-i3-<ngày-giờ>/` trước khi chép.
-3. Chép cấu hình vào `~/.config/`, cài font icon vào `~/.local/share/fonts/`.
+1. Cài các gói bằng `apt` (gói nào bản phân phối không có thì bỏ qua và báo): i3, polybar, picom, rofi, dunst, kitty, fish, Fcitx5 + Unikey, Neovim, ripgrep, fd, gh, Xorg (Ubuntu 26.04 không cài sẵn).
+2. Các món tuỳ chọn, chỉ hỏi những món máy chưa có (xem [Ứng dụng và phần cứng](#ứng-dụng-và-phần-cứng)).
+3. **Sao lưu** cấu hình cũ vào `~/.config-backup-i3-<ngày-giờ>/` rồi chép cấu hình vào `~/.config/`, cài font icon.
 4. Tự chỉnh theo máy: tên pin, picom/polybar bản cũ, ví mật khẩu (KWallet hoặc GNOME Keyring) để trình duyệt và ứng dụng không bắt đăng nhập lại trong i3.
 5. Máy có cả KDE Plasma (Wayland): chỉnh để gõ tiếng Việt bằng Fcitx5 trong Plasma luôn (xem [Dùng chung với KDE Plasma](#dùng-chung-với-kde-plasma-wayland)).
-6. Hỏi có đổi shell mặc định sang fish không.
+6. Node.js LTS bằng nvm; Neovim: cài sẵn plugin, language server, bộ tô màu cú pháp (xem [Neovim](#neovim)).
+7. Đổi shell mặc định sang fish.
 
-Chạy lại script nhiều lần vẫn an toàn.
+Chạy lại script nhiều lần vẫn an toàn. Mỗi lần push, GitHub tự cài thử `./install.sh -y` trên một container Ubuntu 26.04 sạch (xem `.github/workflows/check.yml`).
 
 ## Cập nhật
 
@@ -87,6 +90,52 @@ Win = phím Windows. Danh sách đầy đủ: **Win+F1** (gõ để tìm, Enter 
 - **Ứng dụng mặc định** (file, cài đặt, máy tính…): `~/.config/i3/scripts/apps.sh` tự chọn cái đã cài (Dolphin, Nautilus, Nemo, Thunar…).
 - **Hiệu ứng**: các số `duration` trong `~/.config/picom/picom.conf`; Win+Shift+P tắt/bật picom.
 
+## Neovim
+
+Cấu hình trong `config/nvim` (chép vào `~/.config/nvim`), dùng cho React/TypeScript và Playwright:
+lazy.nvim quản lý plugin (phiên bản ghim trong `lazy-lock.json`), Mason tự cài language server
+(vtsls, ESLint, Tailwind, CSS/HTML/JSON, Emmet) và Prettier, Tree-sitter tô màu cú pháp,
+neotest + neotest-playwright chạy test. Cần Node.js (script cài bằng nvm).
+
+Phím leader là **Space**; bấm Space rồi đợi để xem gợi ý.
+
+| Phím | Việc |
+|---|---|
+| Space Space, Space ff / fg / fr | Tìm file / tìm chữ trong dự án / file mở gần đây |
+| Space e | Cây thư mục |
+| gd, grr, K | Tới định nghĩa, chỗ dùng, tài liệu |
+| grn, Space ca | Đổi tên, sửa nhanh (code action) |
+| Space co, Space cx | Sắp xếp import, ESLint sửa hết lỗi tự sửa được |
+| Space cf | Format (tự format bằng Prettier khi lưu; `:FormatToggle` tắt/bật) |
+| gcc, gc | Comment (trong JSX tự dùng `{/* */}`) |
+| Space tt / tf / tl | Chạy test dưới con trỏ / cả file / lần trước |
+| Space ts / to, ]t [t | Danh sách test / kết quả, test lỗi kế tiếp |
+| Space pp / pP | Chọn project Playwright (chromium, firefox…) / chế độ chạy (headed, debug) |
+| Space pu / pr / pc / pa | Playwright UI / báo cáo HTML / codegen / mở trace của test |
+| Ctrl+\ | Terminal nổi (chạy `npm run dev`…) |
+| ]h [h, Space gp / gb | Đoạn thay đổi git, xem đoạn thay đổi / ai sửa dòng này |
+
+Thêm hoặc bỏ language server: sửa danh sách trong `lua/plugins/lsp.lua`, xem cài đặt bằng `:Mason`.
+Ubuntu 26.04 có Neovim 0.11 nên Tree-sitter dùng nhánh `master` (nhánh `main` mới cần Neovim 0.12).
+
+**Node.js qua nvm trong fish**: nvm chỉ chạy trong bash; `config.fish` đưa `~/.nvm/current/bin` vào
+PATH và có hàm `nvm` gọi qua bash, nên `nvm install 22`, `nvm use 22`, `nvm alias default 22` dùng
+được trong fish (đổi bản Node cho mọi cửa sổ cùng lúc).
+
+## Ứng dụng và phần cứng
+
+Mỗi món script hỏi riêng, chỉ hỏi khi máy chưa có:
+
+- **Chặn snap** (Ubuntu): gỡ `snapd` cùng ứng dụng snap (Firefox, Thunderbird bản snap), ghim `snapd` trong `/etc/apt/preferences.d/nosnap.pref` để apt không cài lại.
+- **Brave Origin**: kho apt chính thức của Brave (`brave-browser-release.sources`).
+- **Claude Desktop**: kho apt chính thức của Anthropic; khóa ký được so với dấu vân tay Anthropic công bố trước khi dùng.
+- **Timeshift**: chụp lại hệ thống để quay về khi cập nhật hỏng.
+- **Driver NVIDIA**: máy có card NVIDIA mà chưa có driver thì chạy `ubuntu-drivers install` (bản Ubuntu đề xuất); cài xong khởi động lại máy.
+- **Laptop MSI**:
+  - [msi-ec](https://github.com/BeardOverflow/msi-ec) bản GitHub, cài bằng DKMS (tự biên dịch lại khi cập nhật kernel). Bản trong kernel thường chưa biết firmware các máy MSI mới.
+  - [MControlCenter](https://github.com/MControlSuite/MControlCenter): bản `.deb` mới nhất trên GitHub.
+  - Gắn **Power mode** với chế độ của MSI: Performance → turbo, Balanced → comfort, Power saver → eco (`extras/msi/`). Máy không có msi-ec (kể cả máy MSI mà msi-ec chưa hỗ trợ firmware) thì menu nguồn không hiện chữ "MSI".
+
 ## Dùng chung với KDE Plasma (Wayland)
 
 Máy cài Kubuntu (hoặc có Plasma) vẫn dùng Plasma Wayland bình thường song song với i3:
@@ -96,10 +145,6 @@ Máy cài Kubuntu (hoặc có Plasma) vẫn dùng Plasma Wayland bình thường
 - **Thông báo**: gói dunst và Plasma cùng khai báo dịch vụ thông báo qua D-Bus; tuỳ máy, D-Bus có thể bật dunst trong Plasma làm Plasma mất thông báo. Script tạo `~/.local/share/dbus-1/services/org.knopwob.dunst.service` để chọn theo phiên: i3 dùng dunst, Plasma dùng Plasma.
 - **Đăng xuất i3 bằng menu nguồn** (Win+Shift+E → Log out) hoặc Win+Shift+Esc. Hai cách này chạy `~/.config/i3/scripts/logout.sh`: xoá biến môi trường X11 của i3 khỏi systemd (nhất là `QT_QPA_PLATFORM=xcb` do SDDM đặt cho phiên X11), dừng các tiến trình nền còn sót trong phiên (trừ i3, Xorg và tiến trình của SDDM) và fcitx5, rồi thoát i3 bình thường để SDDM hiện lại màn hình đăng nhập. Nếu không, Plasma Wayland vào ngay sau đó chạy bằng X11 (mất taskbar) và fcitx5 cũ chiếm chỗ bộ gõ của KWin (không gõ được tiếng Việt).
 - **Phòng khi i3 thoát kiểu khác** (bị lỗi, thoát bằng lệnh): `~/.config/plasma-workspace/env/i3-dotfiles.sh` chạy lúc đăng nhập Plasma Wayland, đặt lại `QT_QPA_PLATFORM=wayland;xcb` nếu còn `xcb` và dừng fcitx5 còn sót từ phiên X11.
-
-## Laptop MSI
-
-Nếu máy có module [msi-ec](https://github.com/BeardOverflow/msi-ec), script hỏi có gắn **Power mode** với chế độ của MSI không: Performance → turbo, Balanced → comfort, Power saver → eco. Phần này nằm trong `extras/msi/`. Máy không có msi-ec (kể cả máy MSI mà msi-ec chưa hỗ trợ firmware) thì menu nguồn không hiện chữ "MSI".
 
 ## Khắc phục sự cố
 
@@ -126,7 +171,7 @@ không được ra `QT_QPA_PLATFORM=xcb`.
 ## Gỡ / quay lại cấu hình cũ
 
 1. Chép lại các file trong `~/.config-backup-i3-<ngày-giờ>/` về `~/.config/`.
-2. Xoá đoạn giữa `# >>> i3-dotfiles >>>` và `# <<< i3-dotfiles <<<` trong `~/.xsessionrc`.
+2. Xoá đoạn giữa `# >>> i3-dotfiles >>>` và `# <<< i3-dotfiles <<<` trong `~/.xsessionrc`, và đoạn `# >>> i3-dotfiles nvm >>>` trong `~/.bashrc`.
 3. Phần Plasma (nếu có): System Settings → Keyboard → Virtual Keyboard → None; xoá `~/.config/plasma-workspace/env/fcitx5.sh`, `~/.config/plasma-workspace/env/i3-dotfiles.sh`, `~/.local/share/dbus-1/services/org.knopwob.dunst.service` và các desktop file đã thêm cờ trong `~/.local/share/applications/` (bản cũ nếu có nằm ở `~/.config-backup-i3-<ngày-giờ>/local-applications/`).
 
 ## Cấu trúc
@@ -136,6 +181,7 @@ install.sh              script cài
 config/                 chép vào ~/.config
   i3/                   cấu hình i3, scripts/, images/lock.png
   polybar/ picom/ rofi/ dunst/ kitty/ fish/ gammastep/ fcitx5/ autostart/
+  nvim/                 Neovim cho React/TypeScript và Playwright (lazy-lock.json ghim phiên bản plugin)
 fonts/                  Material Design Icons (font icon của thanh trên)
 extras/msi/             liên kết Power mode ↔ chế độ MSI (chỉ cho máy có msi-ec)
 extras/plasma/          dọn đồ phiên i3 để lại khi vào Plasma Wayland

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Cài cấu hình i3 này lên Debian 12+, Ubuntu 24.04+ hoặc Linux Mint 22+.
-#   ./install.sh             cài gói và chép cấu hình (hỏi trước những việc quan trọng)
+# Cài cấu hình i3 này lên Debian 12+, Ubuntu 24.04+ hoặc Linux Mint 22+, kèm (hỏi trước):
+# Neovim cho React/Playwright, Node.js bằng nvm, Brave Origin, Claude Desktop, Timeshift,
+# chặn snap, driver NVIDIA, msi-ec và MControlCenter cho laptop MSI.
+#   ./install.sh             hỏi hết các lựa chọn ở đầu, rồi cài một mạch
 #   ./install.sh -y          đồng ý hết, không hỏi
 #   ./install.sh --dry-run   chỉ in ra những việc sẽ làm, không thay đổi gì
 #   ./install.sh --no-sudo   không cài gói, không làm gì cần sudo (chỉ chép cấu hình)
@@ -8,13 +10,13 @@ set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
-YES=0; DRY=0; NOSUDO=0; RELOGIN=0
+YES=0; DRY=0; NOSUDO=0; RELOGIN=0; REBOOT=0
 for a in "$@"; do
   case "$a" in
     -y|--yes)  YES=1 ;;
     --dry-run) DRY=1 ;;
     --no-sudo) NOSUDO=1 ;;
-    -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
     *) echo "Không hiểu tuỳ chọn: $a (xem ./install.sh --help)"; exit 1 ;;
   esac
 done
@@ -49,6 +51,41 @@ if has kwalletd6 || has kwalletd5; then KEYRING=kde; else KEYRING=gnome; fi
 KEYRING=${I3D_KEYRING:-$KEYRING}     # chỉ để thử: I3D_KEYRING=gnome ./install.sh …
 info "Ví mật khẩu sẽ dùng: $([ $KEYRING = kde ] && echo KWallet || echo 'GNOME Keyring')"
 
+# ── Hỏi trước mọi lựa chọn; sau đó cài một mạch, không hỏi gì nữa ──
+NVM_VERSION=v0.41.0
+NVIM_MARK="Neovim cho frontend (React/TypeScript) và Playwright"   # dòng đầu init.lua của repo
+pkg_ok() { dpkg-query -W -f='${db:Status-Abbrev}' "$1" 2>/dev/null | grep -q '^ii'; }
+is_ubuntu=0; [ "${ID:-}" = ubuntu ] || [[ " ${ID_LIKE:-} " == *" ubuntu "* ]] && is_ubuntu=1
+is_msi=0; grep -qi 'micro-star' /sys/class/dmi/id/sys_vendor 2>/dev/null && is_msi=1
+nvidia_gpu=0; has lspci && [ "$(lspci -d 10de: 2>/dev/null | grep -ciE 'vga|3d|display')" -gt 0 ] && nvidia_gpu=1
+
+say "Chọn những gì sẽ cài (trả lời xong là cài một mạch)"
+W_NOSNAP=0 W_BRAVE=0 W_CLAUDE=0 W_TIMESHIFT=0 W_NVIDIA=0 W_MSIEC=0 W_MCC=0 W_MSILINK=0 W_FISH=0
+W_NODE=0 W_NVIM=0
+if [ "$NOSUDO" = 0 ]; then
+  if [ "$is_ubuntu" = 1 ] && { pkg_ok snapd || [ ! -e /etc/apt/preferences.d/nosnap.pref ]; } &&
+     ask "Gỡ snap (snapd và các ứng dụng snap, cả Firefox bản snap) và chặn cài lại?"; then W_NOSNAP=1; fi
+  if ! pkg_ok brave-origin && ask "Cài trình duyệt Brave Origin (kho apt chính thức của Brave)?"; then W_BRAVE=1; fi
+  if ! pkg_ok claude-desktop && ask "Cài Claude Desktop (kho apt chính thức của Anthropic)?"; then W_CLAUDE=1; fi
+  if ! pkg_ok timeshift && ask "Cài Timeshift (chụp lại hệ thống để quay về khi hỏng)?"; then W_TIMESHIFT=1; fi
+  if [ "$nvidia_gpu" = 1 ] && ! has nvidia-smi && has ubuntu-drivers &&
+     ask "Máy có card NVIDIA: cài driver NVIDIA Ubuntu đề xuất (ubuntu-drivers)?"; then W_NVIDIA=1; fi
+  if [ "$is_msi" = 1 ]; then
+    if [ ! -d /sys/devices/platform/msi-ec ] &&
+       ask "Laptop MSI: cài driver msi-ec mới nhất từ GitHub (DKMS; chế độ quạt, giới hạn sạc, Cooler Boost…)?"; then W_MSIEC=1; fi
+    if ! pkg_ok mcontrolcenter && ask "Cài MControlCenter (ứng dụng chỉnh laptop MSI, bản .deb mới nhất trên GitHub)?"; then W_MCC=1; fi
+    if ask "Gắn Power mode với chế độ MSI (Performance → turbo, Balanced → comfort, Power saver → eco)?"; then W_MSILINK=1; fi
+  fi
+  if [ "$(basename "$(getent passwd "$USER" | cut -d: -f7)")" != fish ] &&
+     ask "Đổi shell mặc định sang fish (dấu nhắc và màu đã cấu hình sẵn)?"; then W_FISH=1; fi
+fi
+if [ ! -s "$HOME/.nvm/nvm.sh" ] && ask "Cài Node.js LTS bằng nvm $NVM_VERSION (cần cho Neovim và dự án React/Playwright)?"; then W_NODE=1; fi
+if grep -qs "$NVIM_MARK" "$CONF/nvim/init.lua"; then
+  W_NVIM=1; info "Neovim: cập nhật cấu hình đã cài từ repo này"
+elif ask "Cài cấu hình Neovim cho React/TypeScript và Playwright (cấu hình cũ được sao lưu)?"; then
+  W_NVIM=1
+fi
+
 # ── 1. Cài gói ─────────────────────────────────────────────────
 PKGS=(
   # i3 chạy trên Xorg; Ubuntu/Kubuntu 26.04 chỉ cài sẵn Wayland nên phải cài thêm
@@ -62,7 +99,15 @@ PKGS=(
   fonts-noto-core fonts-noto-cjk fonts-dejavu-core
   breeze-cursor-theme breeze-icon-theme
   xdg-desktop-portal xdg-desktop-portal-gtk
+  # lập trình: Neovim và công cụ nó dùng (tìm file/chữ, biên dịch Tree-sitter, clipboard)
+  git curl ca-certificates gnupg unzip build-essential gh
+  neovim ripgrep fd-find wl-clipboard xclip
 )
+[ "$W_BRAVE" = 1 ] && PKGS+=(brave-origin)
+[ "$W_CLAUDE" = 1 ] && PKGS+=(claude-desktop)
+[ "$W_TIMESHIFT" = 1 ] && PKGS+=(timeshift)
+# msi-ec biên dịch theo kernel: DKMS + headers của kernel đang chạy và của các kernel sau này
+[ "$W_MSIEC" = 1 ] && PKGS+=(dkms "linux-headers-$(uname -r)" linux-headers-generic)
 has tlp || PKGS+=(power-profiles-daemon)          # TLP và power-profiles-daemon không dùng chung được
 [ "$KEYRING" = gnome ] && PKGS+=(gnome-keyring libpam-gnome-keyring)
 polkit_found=0
@@ -78,10 +123,58 @@ if [ "$NOSUDO" = 1 ]; then
 else
   say "Cài gói (cần mật khẩu sudo)"
   run sudo apt-get update
+
+  # Chặn snap: gỡ snapd (gỡ luôn các ứng dụng snap) và ghim để apt không cài lại
+  if [ "$W_NOSNAP" = 1 ]; then
+    # Firefox/Thunderbird/Chromium của Ubuntu chỉ là gói chuyển sang bản snap
+    for p in firefox thunderbird chromium-browser; do
+      v=$(dpkg-query -W -f='${Version}' "$p" 2>/dev/null || true)
+      case "$v" in *snap*) run sudo apt-get purge -y "$p" ;; esac
+    done
+    pkg_ok snapd && run sudo apt-get purge -y snapd
+    info "/etc/apt/preferences.d/nosnap.pref: không cho apt cài lại snapd"
+    [ "$DRY" = 1 ] || printf 'Package: snapd\nPin: release a=*\nPin-Priority: -10\n' |
+      sudo tee /etc/apt/preferences.d/nosnap.pref >/dev/null
+  fi
+
+  # Kho apt chính thức của Brave và Anthropic (cần curl, gpg)
+  if [ "$W_BRAVE" = 1 ] || [ "$W_CLAUDE" = 1 ]; then
+    run sudo apt-get install -y curl ca-certificates gnupg
+  fi
+  if [ "$W_BRAVE" = 1 ]; then
+    info "Thêm kho apt của Brave"
+    run sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg \
+      https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+    run sudo curl -fsSLo /etc/apt/sources.list.d/brave-browser-release.sources \
+      https://brave-browser-apt-release.s3.brave.com/brave-browser.sources
+  fi
+  if [ "$W_CLAUDE" = 1 ]; then
+    info "Thêm kho apt của Claude Desktop"
+    key=/usr/share/keyrings/claude-desktop-archive-keyring.asc
+    run sudo curl -fsSLo "$key" https://downloads.claude.ai/claude-desktop/key.asc
+    # dấu vân tay do Anthropic công bố; khác thì không dùng kho này
+    fpr=$(gpg --show-keys --with-colons "$key" 2>/dev/null | awk -F: '/^fpr/ {print $10; exit}' || true)
+    if [ "$DRY" = 1 ] || [ "$fpr" = 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE ]; then
+      info "/etc/apt/sources.list.d/claude-desktop.list"
+      [ "$DRY" = 1 ] || echo "deb [signed-by=$key] https://downloads.claude.ai/claude-desktop/apt/stable stable main" |
+        sudo tee /etc/apt/sources.list.d/claude-desktop.list >/dev/null
+    else
+      warn "Khóa ký của Claude Desktop không khớp dấu vân tay công bố ($fpr): bỏ qua Claude Desktop"
+      run sudo rm -f "$key"
+      keep=(); for p in "${PKGS[@]}"; do [ "$p" = claude-desktop ] || keep+=("$p"); done; PKGS=("${keep[@]}")
+    fi
+  fi
+  if [ "$W_BRAVE" = 1 ] || [ "$W_CLAUDE" = 1 ]; then run sudo apt-get update; fi
+
   # Hỏi apt một lần cho mọi gói (hỏi từng gói mất gần 1 giây): gói có Candidate là cài được
   declare -A ok=()
   while read -r p; do ok[$p]=1; done < <(apt-cache policy "${PKGS[@]}" 2>/dev/null |
     awk '/^[^ ]/ { p = $0; sub(/:$/, "", p) } /^  Candidate:/ && $2 != "(none)" { print p }')
+  # chạy thử: kho Brave/Claude chưa được thêm thật nên apt chưa biết các gói này
+  if [ "$DRY" = 1 ]; then
+    if [ "$W_BRAVE" = 1 ]; then ok[brave-origin]=1; fi
+    if [ "$W_CLAUDE" = 1 ]; then ok[claude-desktop]=1; fi
+  fi
   avail=(); missing=()
   for p in "${PKGS[@]}"; do
     if [ -n "${ok[$p]:-}" ]; then avail+=("$p"); else missing+=("$p"); fi
@@ -95,6 +188,47 @@ else
       run sudo usermod -aG "$g" "$USER"; RELOGIN=1
     fi
   done
+
+  if [ "$W_NVIDIA" = 1 ]; then
+    say "Driver NVIDIA (ubuntu-drivers)"
+    run sudo ubuntu-drivers install
+    REBOOT=1
+  fi
+
+  # msi-ec: bản trong kernel thường chưa biết firmware các máy MSI mới; bản GitHub cập nhật nhanh hơn
+  if [ "$W_MSIEC" = 1 ]; then
+    say "msi-ec (DKMS) từ github.com/BeardOverflow/msi-ec"
+    src="$HOME/src/msi-ec"
+    if [ -d "$src/.git" ]; then run git -C "$src" pull --ff-only
+    else run mkdir -p "$HOME/src"; run git clone --depth 1 https://github.com/BeardOverflow/msi-ec "$src"; fi
+    # đã có trong DKMS (chạy lại script) thì gỡ rồi cài lại bản mới
+    if [ -n "$(dkms status msi_ec 2>/dev/null || true)" ]; then target=dkms-update; else target=dkms-install; fi
+    run sudo make -C "$src" "$target" || warn "Cài msi-ec bằng DKMS không thành công"
+    if [ "$DRY" = 0 ] && ! sudo modprobe msi_ec 2>/dev/null; then
+      warn "msi-ec chưa nạp được (firmware máy này có thể chưa được hỗ trợ): xem 'journalctl -k | grep msi_ec'"
+    fi
+  fi
+
+  # MControlCenter: bản .deb mới nhất trên GitHub hợp với bản Ubuntu đang dùng
+  if [ "$W_MCC" = 1 ]; then
+    say "MControlCenter (github.com/MControlSuite/MControlCenter)"
+    case "${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}" in
+      jammy|noble|bookworm) deb_for=Ubuntu_24.04 ;;
+      *) deb_for=Ubuntu_25.04 ;;
+    esac
+    url=$(curl -fsSL https://api.github.com/repos/MControlSuite/MControlCenter/releases/latest 2>/dev/null |
+          jq -r --arg s "$deb_for.deb" '.assets[] | select(.name | endswith($s)) | .browser_download_url' 2>/dev/null |
+          head -1 || true)
+    if [ -z "$url" ]; then
+      warn "Không tìm được bản .deb ($deb_for) của MControlCenter trên GitHub: bỏ qua"
+    else
+      info "$url"
+      tmp=$(mktemp -d); chmod 755 "$tmp"      # apt (người dùng _apt) cần đọc được file
+      run curl -fsSLo "$tmp/mcontrolcenter.deb" "$url"
+      run sudo apt-get install -y "$tmp/mcontrolcenter.deb" || warn "Cài MControlCenter không thành công"
+      rm -rf "${tmp:?}"
+    fi
+  fi
 fi
 
 # ── 2. Sao lưu cấu hình cũ ─────────────────────────────────────
@@ -109,10 +243,21 @@ for f in i3 polybar picom rofi dunst kitty gammastep fish/config.fish fish/funct
     info "đã sao lưu ~/.config/$f"
   fi
 done
-if [ -e "$HOME/.xsessionrc" ]; then
+for f in .xsessionrc .bashrc; do
+  if [ -e "$HOME/$f" ]; then
+    run mkdir -p "$BK"
+    run cp -a "$HOME/$f" "$BK/$f"
+    info "đã sao lưu ~/$f"
+  fi
+done
+# Cấu hình Neovim khác (không phải của repo này): cất nguyên thư mục, không trộn với cấu hình mới
+if [ "$W_NVIM" = 1 ] && [ -e "$CONF/nvim" ]; then
   run mkdir -p "$BK"
-  run cp -a "$HOME/.xsessionrc" "$BK/.xsessionrc"
-  info "đã sao lưu ~/.xsessionrc"
+  if grep -qs "$NVIM_MARK" "$CONF/nvim/init.lua"; then
+    run cp -a "$CONF/nvim" "$BK/nvim"; info "đã sao lưu ~/.config/nvim"
+  else
+    run mv "$CONF/nvim" "$BK/nvim"; info "đã chuyển cấu hình Neovim cũ vào $BK/nvim"
+  fi
 fi
 
 # ── 3. Chép cấu hình ───────────────────────────────────────────
@@ -128,6 +273,11 @@ else
   info "giữ nguyên cấu hình bộ gõ Fcitx5 sẵn có"
 fi
 run chmod +x "$CONF"/i3/scripts/* "$CONF"/polybar/launch.sh "$CONF"/polybar/scripts/*
+if [ "$W_NVIM" = 1 ]; then
+  run mkdir -p "$CONF/nvim"
+  run cp -a "$HERE/config/nvim/." "$CONF/nvim/"
+  info "Neovim: ~/.config/nvim"
+fi
 
 say "Cài font icon (Material Design Icons) cho người dùng"
 run mkdir -p "$HOME/.local/share/fonts"
@@ -298,30 +448,78 @@ if [ -x /usr/bin/plasma_waitforname ] && { has dunst || [ "$DRY" = 1 ]; }; then
   fi
 fi
 
-# ── 6. Riêng laptop MSI có msi-ec: Power mode đổi luôn chế độ MSI ──
-if [ -d /sys/devices/platform/msi-ec ]; then
-  say "Máy MSI có msi-ec"
-  [ "$NOSUDO" = 1 ] && info "bỏ qua (--no-sudo): phần này cần sudo"
-  if [ "$NOSUDO" = 0 ] && ask "Gắn Power mode với chế độ MSI (eco / comfort / turbo)?"; then
-    run mkdir -p "$HOME/.local/bin" "$CONF/systemd/user"
-    run cp "$HERE/extras/msi/msi-power-mode" "$HOME/.local/bin/"
-    run chmod +x "$HOME/.local/bin/msi-power-mode"
-    run cp "$HERE/extras/msi/msi-power-mode.service" "$CONF/systemd/user/"
-    run sudo install -m 644 "$HERE/extras/msi/99-msi-shift-mode.rules" /etc/udev/rules.d/
-    run sudo udevadm control --reload
-    run sudo udevadm trigger --action=bind /sys/devices/platform/msi-ec
-    run systemctl --user daemon-reload
-    run systemctl --user enable --now msi-power-mode.service
+# nvidia-settings tự chạy khi đăng nhập Plasma Wayland và lần nào cũng lỗi (chỉ dùng được trên X11)
+if [ -f /usr/share/wayland-sessions/plasma.desktop ] && [ -f /etc/xdg/autostart/nvidia-settings-autostart.desktop ]; then
+  info "~/.config/autostart/nvidia-settings-autostart.desktop: tắt nvidia-settings tự chạy trong Plasma"
+  if [ "$DRY" = 0 ]; then
+    mkdir -p "$CONF/autostart"
+    printf '%s\n' "[Desktop Entry]" "Type=Application" "Name=NVIDIA X Server Settings" \
+      "# Do i3-dotfiles/install.sh tạo: lệnh nạp cài đặt NVIDIA luôn lỗi trên Plasma Wayland. Xoá file để bật lại." \
+      "Hidden=true" > "$CONF/autostart/nvidia-settings-autostart.desktop"
   fi
 fi
 
-# ── 7. Shell mặc định ─────────────────────────────────────────
-if has fish && [ "$(basename "${SHELL:-}")" != fish ]; then
-  say "Shell"
-  if [ "$NOSUDO" = 0 ] && ask "Đổi shell mặc định sang fish (dấu nhắc và màu đã cấu hình sẵn)?"; then
-    run chsh -s "$(command -v fish)"
+# ── 6. Node.js bằng nvm ───────────────────────────────────────
+# nvm chỉ chạy trong bash: bash nạp nó qua ~/.bashrc; fish dùng ~/.nvm/current và hàm nvm
+# có sẵn trong config.fish; Neovim tự thêm ~/.nvm/current/bin vào PATH.
+if [ "$W_NODE" = 1 ]; then
+  say "Node.js LTS bằng nvm $NVM_VERSION"
+  if [ -s "$HOME/.nvm/nvm.sh" ]; then
+    info "đã có nvm ở ~/.nvm"
   else
-    info "giữ shell hiện tại; gõ 'fish' để thử"
+    run git clone --quiet --depth 1 --branch "$NVM_VERSION" https://github.com/nvm-sh/nvm.git "$HOME/.nvm"
+  fi
+  run env NVM_DIR="$HOME/.nvm" NVM_SYMLINK_CURRENT=true bash -c \
+    '. "$NVM_DIR/nvm.sh" && nvm install --lts --no-progress && nvm alias default "lts/*"'
+  block='# >>> i3-dotfiles nvm >>>
+export NVM_DIR="$HOME/.nvm"
+export NVM_SYMLINK_CURRENT=true
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/bash_completion" ] && . "$NVM_DIR/bash_completion"
+# <<< i3-dotfiles nvm <<<'
+  info "~/.bashrc: nạp nvm cho bash"
+  if [ "$DRY" = 0 ]; then
+    touch "$HOME/.bashrc"
+    sed -i '/^# >>> i3-dotfiles nvm >>>/,/^# <<< i3-dotfiles nvm <<</d' "$HOME/.bashrc"
+    printf '%s\n' "$block" >> "$HOME/.bashrc"
+  fi
+fi
+
+# ── 7. Neovim: cài sẵn plugin (đúng phiên bản trong lazy-lock.json), language server, bộ tô màu ──
+if [ "$W_NVIM" = 1 ] && has nvim; then
+  say "Neovim: cài plugin, language server và bộ tô màu cú pháp (vài phút)"
+  run nvim --headless "+Lazy! restore" +qa
+  if [ -x "$HOME/.nvm/current/bin/npm" ] || has npm; then
+    run nvim --headless -c "MasonToolsInstallSync" -c "qa"
+  else
+    warn "Chưa có Node.js: language server sẽ tự cài khi có Node và mở lại Neovim"
+  fi
+fi
+
+# ── 8. Riêng laptop MSI có msi-ec: Power mode đổi luôn chế độ MSI ──
+if [ "$W_MSILINK" = 1 ] && [ ! -d /sys/devices/platform/msi-ec ] && [ "$DRY" = 0 ]; then
+  warn "Chưa có msi-ec (/sys/devices/platform/msi-ec): bỏ qua gắn Power mode với chế độ MSI"
+fi
+if [ "$W_MSILINK" = 1 ] && { [ -d /sys/devices/platform/msi-ec ] || [ "$DRY" = 1 ]; }; then
+  say "Gắn Power mode với chế độ MSI"
+  run mkdir -p "$HOME/.local/bin" "$CONF/systemd/user"
+  run cp "$HERE/extras/msi/msi-power-mode" "$HOME/.local/bin/"
+  run chmod +x "$HOME/.local/bin/msi-power-mode"
+  run cp "$HERE/extras/msi/msi-power-mode.service" "$CONF/systemd/user/"
+  run sudo install -m 644 "$HERE/extras/msi/99-msi-shift-mode.rules" /etc/udev/rules.d/
+  run sudo udevadm control --reload
+  run sudo udevadm trigger --action=bind /sys/devices/platform/msi-ec
+  run systemctl --user daemon-reload
+  run systemctl --user enable --now msi-power-mode.service
+fi
+
+# ── 9. Shell mặc định ─────────────────────────────────────────
+if [ "$W_FISH" = 1 ]; then
+  say "Shell mặc định: fish"
+  if has fish || [ "$DRY" = 1 ]; then
+    run sudo chsh -s "$(command -v fish || echo /usr/bin/fish)" "$USER"
+  else
+    warn "chưa cài được fish: giữ shell hiện tại"
   fi
 fi
 
@@ -329,6 +527,9 @@ fi
 say "Xong"
 [ -f "$CONF/i3/images/wallpaper.png" ] || info "Hình nền: đặt ảnh của bạn tại ~/.config/i3/images/wallpaper.png (chưa có thì nền màu tối)."
 [ "$RELOGIN" = 1 ] && info "Bạn vừa được thêm vào nhóm video/i2c (chỉnh độ sáng): cần đăng xuất rồi đăng nhập lại."
+[ "$REBOOT" = 1 ] && info "Driver NVIDIA vừa được cài: khởi động lại máy."
+[ "$W_NODE" = 1 ] && info "Node.js: mở terminal mới rồi gõ 'node -v' (đổi bản: nvm install 22, nvm use 22)."
+[ "$W_NVIM" = 1 ] && info "Neovim: gõ 'nvim', bấm Space rồi đợi để xem phím tắt (README: mục Neovim)."
 [ "$PLASMA_IM" = 1 ] && info "Plasma Wayland: đăng nhập lại Plasma và thoát hẳn rồi mở lại trình duyệt/ứng dụng để gõ tiếng Việt."
 info "Đăng xuất, ở màn hình đăng nhập chọn phiên \"i3\"."
 info "Trong i3: Win+F1 xem mọi phím tắt, Win+Shift+E để đăng xuất / tắt máy."
