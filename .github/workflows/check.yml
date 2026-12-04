@@ -17,8 +17,8 @@ jobs:
           for f in $(git ls-files); do
             case "$(head -n1 "$f" | tr -d '\0')" in
               '#!/bin/sh'*)  echo "dash -n $f"; dash -n "$f" ;;
-              *bash*)        echo "bash -n $f"; bash -n "$f" ;;
-              *python3*)     echo "py_compile $f"; python3 -m py_compile "$f" ;;
+              '#!'*bash*)    echo "bash -n $f"; bash -n "$f" ;;
+              '#!'*python3*) echo "py_compile $f"; python3 -m py_compile "$f" ;;
             esac
           done
           # file được Plasma đọc bằng sh, không có dòng #!
@@ -28,7 +28,7 @@ jobs:
         run: |
           shellcheck --version | head -2
           git ls-files | while read -r f; do
-            case "$(head -n1 "$f" | tr -d '\0')" in '#!/bin/sh'*|*bash*) echo "$f" ;; esac
+            case "$(head -n1 "$f" | tr -d '\0')" in '#!/bin/sh'*|'#!'*bash*) echo "$f" ;; esac
           done | xargs shellcheck -S error
           shellcheck -S error -s sh extras/plasma/i3-dotfiles-env.sh
 
