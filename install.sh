@@ -289,33 +289,40 @@ else
 fi
 
 # ── 2. Sao lưu cấu hình cũ ─────────────────────────────────────
+# Chỉ sao lưu file bạn đã tự sửa, hoặc chưa từng do script này cài: cuối mỗi lần cài, script ghi
+# mã sha256 của mọi file nó quản lý vào MANIFEST; file còn khớp mã là bản script cài, không cần giữ.
 BK="$HOME/.config-backup-i3-$(date +%Y%m%d-%H%M%S)"
-say "Sao lưu cấu hình cũ vào $BK"
-for f in i3 polybar picom rofi dunst kitty gammastep fish/config.fish fish/functions/fish_prompt.fish \
-         fish/functions/fish_right_prompt.fish fcitx5/profile autostart/picom.desktop xdg-desktop-portal/i3-portals.conf \
-         plasma-workspace/env/fcitx5.sh plasma-workspace/env/i3-dotfiles.sh; do
-  if [ -e "$CONF/$f" ]; then
-    run mkdir -p "$BK/$(dirname "$f")"
-    run cp -a "$CONF/$f" "$BK/$f"
-    info "đã sao lưu ~/.config/$f"
-  fi
-done
-for f in .xsessionrc .bashrc; do
-  if [ -e "$HOME/$f" ]; then
-    run mkdir -p "$BK"
-    run cp -a "$HOME/$f" "$BK/$f"
-    info "đã sao lưu ~/$f"
-  fi
-done
-# Cấu hình Neovim khác (không phải của repo này): cất nguyên thư mục, không trộn với cấu hình mới
-if [ "$W_NVIM" = 1 ] && [ -e "$CONF/nvim" ]; then
-  run mkdir -p "$BK"
-  if grep -qs "$NVIM_MARK" "$CONF/nvim/init.lua"; then
-    run cp -a "$CONF/nvim" "$BK/nvim"; info "đã sao lưu ~/.config/nvim"
-  else
-    run mv "$CONF/nvim" "$BK/nvim"; info "đã chuyển cấu hình Neovim cũ vào $BK/nvim"
-  fi
+MANIFEST="${XDG_STATE_HOME:-$HOME/.local/state}/i3-dotfiles/files.sha256"
+MANAGED=(i3 polybar picom rofi dunst kitty gammastep fish/config.fish fish/functions/fish_prompt.fish
+         fish/functions/fish_right_prompt.fish fcitx5/profile autostart/picom.desktop xdg-desktop-portal/i3-portals.conf
+         plasma-workspace/env/fcitx5.sh plasma-workspace/env/i3-dotfiles.sh)
+[ "$W_NVIM" = 1 ] && MANAGED+=(nvim)
+managed_files() {   # đường dẫn đầy đủ của mọi file script này quản lý, đang có trên máy
+  local f
+  for f in "${MANAGED[@]}"; do if [ -e "$CONF/$f" ]; then find "$CONF/$f" -type f; fi; done
+  for f in .xsessionrc .bashrc; do if [ -e "$HOME/$f" ]; then echo "$HOME/$f"; fi; done
+}
+declare -A known=()
+if [ -r "$MANIFEST" ]; then
+  while read -r h p; do known[$p]=$h; done < "$MANIFEST"
 fi
+
+say "Sao lưu cấu hình bạn đã tự sửa"
+saved=0
+# Cấu hình Neovim khác (không phải của repo này): cất nguyên thư mục, không trộn với cấu hình mới
+if [ "$W_NVIM" = 1 ] && [ -e "$CONF/nvim" ] && ! grep -qs "$NVIM_MARK" "$CONF/nvim/init.lua"; then
+  run mkdir -p "$BK"
+  run mv "$CONF/nvim" "$BK/nvim"; info "đã chuyển cấu hình Neovim cũ vào $BK/nvim"; saved=1
+fi
+while IFS= read -r p; do
+  h=$(sha256sum "$p" 2>/dev/null | cut -d' ' -f1 || true)
+  [ "${known[$p]:-}" = "$h" ] && continue
+  case "$p" in "$CONF"/*) rel=${p#"$CONF"/} ;; *) rel=${p#"$HOME"/} ;; esac
+  run mkdir -p "$BK/$(dirname "$rel")"
+  run cp -a "$p" "$BK/$rel"
+  info "đã sao lưu $p"; saved=1
+done < <(managed_files)
+if [ "$saved" = 1 ]; then info "→ $BK"; else info "không có file nào bạn tự sửa, không cần sao lưu"; fi
 
 # ── 3. Chép cấu hình ───────────────────────────────────────────
 say "Chép cấu hình vào ~/.config"
@@ -578,6 +585,12 @@ if [ "$W_FISH" = 1 ]; then
   else
     warn "chưa cài được fish: giữ shell hiện tại"
   fi
+fi
+
+# Ghi mã sha256 các file vừa cài: lần chạy sau chỉ sao lưu file bạn sửa sau thời điểm này
+if [ "$DRY" = 0 ]; then
+  mkdir -p "$(dirname "$MANIFEST")"
+  managed_files | while IFS= read -r p; do sha256sum "$p"; done > "$MANIFEST"
 fi
 
 # ── Xong ──────────────────────────────────────────────────────

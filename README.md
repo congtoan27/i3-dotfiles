@@ -47,7 +47,7 @@ git pull
 ./install.sh
 ```
 
-Cấu hình cũ được sao lưu như lần cài đầu. Đang ở trong i3 thì bấm Win+Shift+R để nạp lại, hoặc đăng xuất rồi đăng nhập lại.
+Chỉ những file bạn đã tự sửa kể từ lần cài trước mới được sao lưu (script nhớ mã sha256 của mọi file nó cài trong `~/.local/state/i3-dotfiles/files.sha256`); không có gì thay đổi thì không tạo thư mục sao lưu. Log mỗi lần cài nằm ở `~/.local/state/i3-dotfiles/`. Đang ở trong i3 thì bấm Win+Shift+R để nạp lại, hoặc đăng xuất rồi đăng nhập lại.
 
 ## Phím tắt chính
 
