@@ -6,7 +6,7 @@
 #   ./install.sh -y          đồng ý hết, không hỏi
 #   ./install.sh --dry-run   chỉ in ra những việc sẽ làm, không thay đổi gì
 #   ./install.sh --no-sudo   không cài gói, không làm gì cần sudo (chỉ chép cấu hình)
-set -euo pipefail
+set -eEuo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -20,6 +20,34 @@ for a in "$@"; do
     *) echo "Không hiểu tuỳ chọn: $a (xem ./install.sh --help)"; exit 1 ;;
   esac
 done
+
+# Ghi lại mọi thứ in ra màn hình vào log (chạy thử thì không ghi gì)
+LOG=""; TEE_PID=""; KEEP_PID=""
+if [ "$DRY" = 0 ]; then
+  LOG="${XDG_STATE_HOME:-$HOME/.local/state}/i3-dotfiles/install-$(date +%Y%m%d-%H%M%S).log"
+  mkdir -p "$(dirname "$LOG")"
+  exec > >(tee -a "$LOG") 2>&1
+  TEE_PID=$!
+fi
+on_exit() {
+  [ -n "$KEEP_PID" ] && kill "$KEEP_PID" 2>/dev/null
+  if [ -n "$TEE_PID" ]; then exec >&- 2>&-; wait "$TEE_PID" 2>/dev/null; fi
+  return 0
+}
+trap on_exit EXIT
+# Dừng vì lỗi: nói rõ dòng nào, lệnh nào (lỗi trong run/ask… thì lấy dòng gọi hàm đó)
+on_err() {
+  # lệnh hỏng trong $( … ) hay ( … ) (vd. grep không thấy gì) không làm dừng script: bỏ qua
+  [ "$BASH_SUBSHELL" -gt 0 ] && return 0
+  local line=$1
+  [ "${#FUNCNAME[@]}" -gt 2 ] && line=${BASH_LINENO[1]}
+  # in ra stderr: stdout của lệnh hỏng có thể đang bị đẩy vào /dev/null
+  printf '\033[31mLỗi ở dòng %s của install.sh: %s\033[0m\n' "$line" \
+    "$(sed -n "${line}p" "$HERE/install.sh" | sed 's/^[[:space:]]*//')" >&2
+  [ -n "$LOG" ] && printf '   Toàn bộ log: %s\n' "$LOG" >&2
+  return 0
+}
+trap 'on_err "$LINENO" "$BASH_COMMAND"' ERR
 
 say()  { printf '\n\033[1;34m==\033[0m \033[1m%s\033[0m\n' "$*"; }
 info() { printf '   %s\n' "$*"; }
@@ -60,6 +88,9 @@ is_msi=0; grep -qi 'micro-star' /sys/class/dmi/id/sys_vendor 2>/dev/null && is_m
 nvidia_gpu=0; has lspci && [ "$(lspci -d 10de: 2>/dev/null | grep -ciE 'vga|3d|display')" -gt 0 ] && nvidia_gpu=1
 
 say "Chọn những gì sẽ cài (trả lời xong là cài một mạch)"
+if [ "$YES" = 0 ] && [ "$DRY" = 0 ] && [ ! -t 0 ]; then
+  warn "Không có terminal để hỏi: mọi câu hỏi coi như trả lời 'không' (dùng -y để đồng ý hết)"
+fi
 W_NOSNAP=0 W_BRAVE=0 W_CLAUDE=0 W_TIMESHIFT=0 W_NVIDIA=0 W_MSIEC=0 W_MCC=0 W_MSILINK=0 W_FISH=0
 W_NODE=0 W_NVIM=0
 if [ "$NOSUDO" = 0 ]; then
@@ -74,7 +105,11 @@ if [ "$NOSUDO" = 0 ]; then
     if [ ! -d /sys/devices/platform/msi-ec ] &&
        ask "Laptop MSI: cài driver msi-ec mới nhất từ GitHub (DKMS; chế độ quạt, giới hạn sạc, Cooler Boost…)?"; then W_MSIEC=1; fi
     if ! pkg_ok mcontrolcenter && ask "Cài MControlCenter (ứng dụng chỉnh laptop MSI, bản .deb mới nhất trên GitHub)?"; then W_MCC=1; fi
-    if ask "Gắn Power mode với chế độ MSI (Performance → turbo, Balanced → comfort, Power saver → eco)?"; then W_MSILINK=1; fi
+    if [ -f "$CONF/systemd/user/msi-power-mode.service" ]; then
+      W_MSILINK=1; info "MSI: cập nhật liên kết Power mode ↔ chế độ MSI đã cài"
+    elif ask "Gắn Power mode với chế độ MSI (Performance → turbo, Balanced → comfort, Power saver → eco)?"; then
+      W_MSILINK=1
+    fi
   fi
   if [ "$(basename "$(getent passwd "$USER" | cut -d: -f7)")" != fish ] &&
      ask "Đổi shell mặc định sang fish (dấu nhắc và màu đã cấu hình sẵn)?"; then W_FISH=1; fi
@@ -84,6 +119,28 @@ if grep -qs "$NVIM_MARK" "$CONF/nvim/init.lua"; then
   W_NVIM=1; info "Neovim: cập nhật cấu hình đã cài từ repo này"
 elif ask "Cài cấu hình Neovim cho React/TypeScript và Playwright (cấu hình cũ được sao lưu)?"; then
   W_NVIM=1
+fi
+
+chosen=()
+if [ "$W_NOSNAP" = 1 ]; then chosen+=("chặn snap"); fi
+if [ "$W_BRAVE" = 1 ]; then chosen+=("Brave Origin"); fi
+if [ "$W_CLAUDE" = 1 ]; then chosen+=("Claude Desktop"); fi
+if [ "$W_TIMESHIFT" = 1 ]; then chosen+=("Timeshift"); fi
+if [ "$W_NVIDIA" = 1 ]; then chosen+=("driver NVIDIA"); fi
+if [ "$W_MSIEC" = 1 ]; then chosen+=("msi-ec"); fi
+if [ "$W_MCC" = 1 ]; then chosen+=("MControlCenter"); fi
+if [ "$W_MSILINK" = 1 ]; then chosen+=("Power mode ↔ MSI"); fi
+if [ "$W_NODE" = 1 ]; then chosen+=("Node.js (nvm)"); fi
+if [ "$W_NVIM" = 1 ]; then chosen+=("Neovim"); fi
+if [ "$W_FISH" = 1 ]; then chosen+=("shell fish"); fi
+info "Ngoài cấu hình i3 sẽ làm: ${chosen[*]:-(không có món tuỳ chọn nào)}"
+
+# Nhập mật khẩu sudo một lần ở đây rồi giữ quyền tới khi xong (cài lâu hơn hạn 15 phút của sudo)
+if [ "$NOSUDO" = 0 ] && [ "$DRY" = 0 ]; then
+  say "Quyền sudo (nhập mật khẩu một lần, sau đó để máy tự cài)"
+  sudo -v || die "cần quyền sudo (hoặc chạy với --no-sudo)"
+  ( while kill -0 "$$" 2>/dev/null; do sudo -n -v 2>/dev/null || true; sleep 50; done ) >/dev/null 2>&1 &
+  KEEP_PID=$!
 fi
 
 # ── 1. Cài gói ─────────────────────────────────────────────────
@@ -534,4 +591,5 @@ say "Xong"
 info "Đăng xuất, ở màn hình đăng nhập chọn phiên \"i3\"."
 info "Trong i3: Win+F1 xem mọi phím tắt, Win+Shift+E để đăng xuất / tắt máy."
 [ "$DRY" = 1 ] && info "(đây là chạy thử, chưa thay đổi gì)"
+[ -n "$LOG" ] && info "Log lần cài này: $LOG"
 exit 0
