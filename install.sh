@@ -165,7 +165,11 @@ PKGS=(
 [ "$W_CLAUDE" = 1 ] && PKGS+=(claude-desktop)
 [ "$W_TIMESHIFT" = 1 ] && PKGS+=(timeshift)
 # msi-ec biên dịch theo kernel: DKMS + headers của kernel đang chạy và của các kernel sau này
-[ "$W_MSIEC" = 1 ] && PKGS+=(dkms "linux-headers-$(uname -r)" linux-headers-generic)
+if [ "$W_MSIEC" = 1 ]; then
+  PKGS+=(dkms "linux-headers-$(uname -r)")
+  # gói headers luôn theo kernel mới: Ubuntu là linux-headers-generic, Debian là linux-headers-<kiến trúc>
+  if [ "$is_ubuntu" = 1 ]; then PKGS+=(linux-headers-generic); else PKGS+=("linux-headers-$(dpkg --print-architecture)"); fi
+fi
 has tlp || PKGS+=(power-profiles-daemon)          # TLP và power-profiles-daemon không dùng chung được
 [ "$KEYRING" = gnome ] && PKGS+=(gnome-keyring libpam-gnome-keyring)
 polkit_found=0
@@ -354,7 +358,7 @@ say "Chỉnh cấu hình theo máy này"
 
 # picom 12 mới có "rules" và "animations"; bản cũ hơn dùng picom-legacy.conf
 if has picom; then
-  pv=$(picom --version 2>/dev/null | grep -oE '[0-9]+' | head -1)
+  pv=$(picom --version 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)
   if [ -n "$pv" ] && [ "$pv" -lt 12 ]; then
     run cp "$CONF/picom/picom-legacy.conf" "$CONF/picom/picom.conf"
     info "picom $pv: dùng cấu hình cho bản cũ (không có hiệu ứng phóng to/trượt)"
@@ -365,7 +369,7 @@ fi
 
 # polybar 3.7 mới có module khay hệ thống; bản cũ dùng tray-position
 if has polybar; then
-  bv=$(polybar --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1)
+  bv=$(polybar --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1 || true)
   if [ -n "$bv" ] && ! ver_ge "$bv" 3.7; then
     run sed -i -e 's/^modules-right = tray /modules-right = /' \
                -e 's/^\[bar\/main\]$/[bar\/main]\ntray-position = right/' "$CONF/polybar/config.ini"

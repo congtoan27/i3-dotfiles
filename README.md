@@ -190,6 +190,7 @@ tests/i3-commands.sh    chạy i3 thật trên X riêng, kiểm tra cú pháp m�
 
 ## Ghi chú
 
-- Đã thử trên Debian 13 (trixie). Ubuntu 24.04 / Mint 22 dùng picom 11 nên không có hiệu ứng phóng to/trượt (vẫn có mờ dần).
+- Mỗi lần push, CI cài thử `./install.sh -y` (hai lần) trên container sạch của Ubuntu 26.04, Ubuntu 24.04 và Debian 13 rồi kiểm tra kết quả; phần cần phần cứng thật (driver NVIDIA, msi-ec, MControlCenter) và phiên đồ hoạ không thử được ở đó.
+- Ubuntu 24.04 / Mint 22 có picom 10 (cũ hơn 12) nên không có hiệu ứng phóng to/trượt (vẫn có mờ dần).
 - Ubuntu / Kubuntu 26.04 chỉ cài sẵn phiên Wayland, không có Xorg; script cài thêm `xserver-xorg` để có phiên i3.
 - Font `fonts/materialdesignicons-webfont.ttf`: Material Design Icons 1.6.50, giấy phép SIL Open Font License 1.1 (icon: CC-BY), xem `fonts/LICENSE-materialdesignicons.txt`.
