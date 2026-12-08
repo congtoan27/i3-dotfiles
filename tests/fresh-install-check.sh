@@ -18,7 +18,10 @@ check "có Xorg (phiên i3)" test -x /usr/lib/xorg/Xorg
 check "có phiên i3 ở màn hình đăng nhập" test -f /usr/share/xsessions/i3.desktop
 
 echo "== Snap, kho apt"
-check "ghim chặn snapd" grep -qx 'Pin-Priority: -10' /etc/apt/preferences.d/nosnap.pref
+. /etc/os-release
+if [ "${ID:-}" = ubuntu ] || [[ " ${ID_LIKE:-} " == *" ubuntu "* ]]; then   # Debian không dùng snap
+  check "ghim chặn snapd" grep -qx 'Pin-Priority: -10' /etc/apt/preferences.d/nosnap.pref
+fi
 check "không cài snapd" bash -c '! dpkg-query -W -f="\${db:Status-Abbrev}" snapd 2>/dev/null | grep -q ^ii'
 check "kho Brave" test -s /etc/apt/sources.list.d/brave-browser-release.sources
 check "kho Claude Desktop" test -s /etc/apt/sources.list.d/claude-desktop.list
