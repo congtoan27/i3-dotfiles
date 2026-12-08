@@ -81,6 +81,7 @@ info "Ví mật khẩu sẽ dùng: $([ $KEYRING = kde ] && echo KWallet || echo 
 
 # ── Hỏi trước mọi lựa chọn; sau đó cài một mạch, không hỏi gì nữa ──
 NVM_VERSION=v0.41.0
+NVIM_RELEASE=v0.11.6     # bản Neovim chính thức khi bản của apt cũ hơn 0.11 (Tree-sitter master hợp với 0.11)
 NVIM_MARK="Neovim cho frontend (React/TypeScript) và Playwright"   # dòng đầu init.lua của repo
 pkg_ok() { dpkg-query -W -f='${db:Status-Abbrev}' "$1" 2>/dev/null | grep -q '^ii'; }
 is_ubuntu=0; [ "${ID:-}" = ubuntu ] || [[ " ${ID_LIKE:-} " == *" ubuntu "* ]] && is_ubuntu=1
@@ -550,11 +551,35 @@ export NVM_SYMLINK_CURRENT=true
 fi
 
 # ── 7. Neovim: cài sẵn plugin (đúng phiên bản trong lazy-lock.json), language server, bộ tô màu ──
-if [ "$W_NVIM" = 1 ] && has nvim; then
+# Cấu hình cần Neovim 0.11+; Ubuntu 24.04 (0.9) và Debian 13 (0.10) có bản cũ hơn: cài bản chính thức
+# vào ~/.local (không cần sudo, đứng trước bản của apt trong PATH)
+NVIM_BIN=""
+if [ "$W_NVIM" = 1 ]; then
+  NVIM_BIN=$(command -v nvim || true)
+  nv=""
+  [ -n "$NVIM_BIN" ] && nv=$("$NVIM_BIN" --version 2>/dev/null | awk 'NR == 1 {sub(/^v/, "", $2); print $2}' || true)
+  if [ -z "$nv" ] || ! ver_ge "$nv" 0.11; then
+    case "$(uname -m)" in x86_64) arch=x86_64 ;; aarch64) arch=arm64 ;; *) arch="" ;; esac
+    if [ -z "$arch" ]; then
+      warn "Neovim ${nv:-chưa có} cũ hơn 0.11 và không có bản chính thức cho $(uname -m): bỏ qua cài sẵn plugin"
+      NVIM_BIN=""
+    else
+      say "Neovim ${nv:-chưa có} cũ hơn 0.11: cài bản chính thức $NVIM_RELEASE vào ~/.local"
+      url="https://github.com/neovim/neovim/releases/download/$NVIM_RELEASE/nvim-linux-$arch.tar.gz"
+      run mkdir -p "$HOME/.local/opt" "$HOME/.local/bin"
+      run rm -rf "${HOME:?}/.local/opt/nvim-linux-$arch"
+      if [ "$DRY" = 1 ]; then info "\$ curl -fsSL $url | tar -xz -C ~/.local/opt"
+      else curl -fsSL "$url" | tar -xz -C "$HOME/.local/opt"; fi
+      run ln -sfn "$HOME/.local/opt/nvim-linux-$arch/bin/nvim" "$HOME/.local/bin/nvim"
+      NVIM_BIN="$HOME/.local/bin/nvim"
+    fi
+  fi
+fi
+if [ -n "$NVIM_BIN" ]; then
   say "Neovim: cài plugin, language server và bộ tô màu cú pháp (vài phút)"
-  run nvim --headless "+Lazy! restore" +qa
+  run "$NVIM_BIN" --headless "+Lazy! restore" +qa
   if [ -x "$HOME/.nvm/current/bin/npm" ] || has npm; then
-    run nvim --headless -c "MasonToolsInstallSync" -c "qa"
+    run "$NVIM_BIN" --headless -c "MasonToolsInstallSync" -c "qa"
   else
     warn "Chưa có Node.js: language server sẽ tự cài khi có Node và mở lại Neovim"
   fi

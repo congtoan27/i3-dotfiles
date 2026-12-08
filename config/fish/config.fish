@@ -1,3 +1,6 @@
+# Chương trình cài cho riêng người dùng (vd. Neovim bản chính thức khi bản của apt quá cũ)
+fish_add_path --global --move ~/.local/bin
+
 # Node.js cài bằng nvm (install.sh). nvm chỉ chạy trong bash nên:
 #  - ~/.nvm/current luôn trỏ tới bản Node đang dùng (NVM_SYMLINK_CURRENT), đưa vào PATH
 #  - hàm nvm gọi nvm qua bash: "nvm install 22", "nvm use 22", "nvm alias default 22"

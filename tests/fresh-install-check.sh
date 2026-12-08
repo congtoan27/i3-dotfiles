@@ -41,6 +41,7 @@ check "fish có lệnh nvm" fish -c 'nvm current'
 check "bash thấy node" bash -ic 'node -v'
 
 echo "== Neovim"
+check "Neovim 0.11 trở lên (fish)" fish -c 'nvim --version | head -1 | string match -qr "v0\.(1[1-9]|[2-9][0-9])\."'
 check "plugin đã cài" test -d "$N/lazy/telescope.nvim/.git"
 check "blink.cmp có lõi đã biên dịch" bash -c "ls $N/lazy/blink.cmp/target/release/*.so"
 check "telescope-fzf-native đã build" bash -c "ls $N/lazy/telescope-fzf-native.nvim/build/*.so"

@@ -116,7 +116,7 @@ Phím leader là **Space**; bấm Space rồi đợi để xem gợi ý.
 | ]h [h, Space gp / gb | Đoạn thay đổi git, xem đoạn thay đổi / ai sửa dòng này |
 
 Thêm hoặc bỏ language server: sửa danh sách trong `lua/plugins/lsp.lua`, xem cài đặt bằng `:Mason`.
-Ubuntu 26.04 có Neovim 0.11 nên Tree-sitter dùng nhánh `master` (nhánh `main` mới cần Neovim 0.12).
+Cấu hình cần Neovim 0.11: Ubuntu 26.04 có sẵn; Ubuntu 24.04 (0.9) và Debian 13 (0.10) thì script cài bản chính thức v0.11.6 vào `~/.local` (đứng trước bản của apt trong PATH). Tree-sitter dùng nhánh `master` (nhánh `main` mới cần Neovim 0.12).
 
 **Node.js qua nvm trong fish**: nvm chỉ chạy trong bash; `config.fish` đưa `~/.nvm/current/bin` vào
 PATH và có hàm `nvm` gọi qua bash, nên `nvm install 22`, `nvm use 22`, `nvm alias default 22` dùng
