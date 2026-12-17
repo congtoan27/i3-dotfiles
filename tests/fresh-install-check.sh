@@ -11,18 +11,31 @@ check() {   # check "tên" lệnh…   (lệnh thành công là đạt)
 C="$HOME/.config"; N="$HOME/.local/share/nvim"
 
 echo "== Gói"
-for c in i3 i3lock polybar picom rofi dunst kitty fish fcitx5 nvim rg fdfind gh git brave-origin claude-desktop timeshift; do
+for c in i3 i3lock xss-lock polybar picom rofi dunst kitty fish fcitx5 fcitx5-remote xrandr xrdb xauth gdbus nmtui; do
   check "có lệnh $c" command -v "$c"
 done
 check "có Xorg (phiên i3)" test -x /usr/lib/xorg/Xorg
 check "có phiên i3 ở màn hình đăng nhập" test -f /usr/share/xsessions/i3.desktop
+check "cấu hình i3 hợp lệ" i3 -C -c "$C/i3/config"
+check "cấu hình Xsession hợp lệ" dash -n "$HOME/.xsessionrc"
+check "Unikey" grep -qx 'Name=unikey' "$C/fcitx5/profile"
+check "script khóa màn hình" test -x "$C/i3/scripts/lock.sh"
+check "script chạy thanh trên" test -x "$C/polybar/launch.sh"
+if [ "${1:-}" = --i3-only ]; then
+  check "không cài nvm" test ! -e "$HOME/.nvm"
+  check "không thêm cấu hình nvim" test ! -e "$C/nvim"
+  exit "$fail"
+fi
+for c in nvim rg fdfind gh git brave-origin claude-desktop timeshift; do
+  check "có lệnh $c" command -v "$c"
+done
 
 echo "== Snap, kho apt"
 . /etc/os-release
-if [ "${ID:-}" = ubuntu ] || [[ " ${ID_LIKE:-} " == *" ubuntu "* ]]; then   # Debian không dùng snap
+if [ "${ID:-}" = ubuntu ]; then
   check "ghim chặn snapd" grep -qx 'Pin-Priority: -10' /etc/apt/preferences.d/nosnap.pref
+  check "không cài snapd" bash -c '! dpkg-query -W -f="\${db:Status-Abbrev}" snapd 2>/dev/null | grep -q ^ii'
 fi
-check "không cài snapd" bash -c '! dpkg-query -W -f="\${db:Status-Abbrev}" snapd 2>/dev/null | grep -q ^ii'
 check "kho Brave" test -s /etc/apt/sources.list.d/brave-browser-release.sources
 check "kho Claude Desktop" test -s /etc/apt/sources.list.d/claude-desktop.list
 

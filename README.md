@@ -10,26 +10,37 @@ Cấu hình i3 đơn giản nhưng đủ chức năng cho laptop, cài bằng m�
 
 ## Cài đặt
 
+### Kubuntu Minimal và Linux Mint Cinnamon mới cài
+
+Với Kubuntu 26.04 LTS Minimal hoặc Linux Mint 27 Cinnamon, hãy kết nối mạng và mở terminal bằng tài khoản thường có quyền `sudo`. Nếu đã tải cả thư mục này về máy, mở terminal trong thư mục đó và chạy `bash install.sh --i3-only`. Nếu lấy từ GitHub, cài Git trước khi tải mã nguồn.
+
 ```bash
+sudo apt-get update
+sudo apt-get install -y git ca-certificates
 git clone https://github.com/congtoan27/i3-dotfiles.git
 cd i3-dotfiles
-./install.sh
+./install.sh --i3-only
 ```
 
-Sau đó **đăng xuất**, ở màn hình đăng nhập chọn phiên **i3**, rồi đăng nhập. Bấm **Win+F1** để xem mọi phím tắt.
+Chế độ này cài Xorg, i3, thanh Polybar, bộ gõ tiếng Việt và tiện ích từ APT. Script vẫn cài Fish và chép cấu hình, giữ nguyên shell đăng nhập, Snap và driver, bỏ qua phần lập trình và kho ứng dụng bên ngoài. Trên Kubuntu, script vẫn cài phần hỗ trợ thông báo và chuyển phiên Plasma. Để chọn thêm ứng dụng, bộ lập trình hoặc cấu hình bộ gõ trong Plasma Wayland, chạy `./install.sh` thay cho `./install.sh --i3-only` hoặc chạy sau.
+
+Sau khi cài, **đăng xuất**. Ở màn hình đăng nhập, chọn **i3** trong danh sách phiên của SDDM (Kubuntu) hoặc menu phiên cạnh tên người dùng của LightDM (Mint). Có thể chọn lại Plasma hoặc Cinnamon ở lần đăng nhập sau. Trong i3, bấm **Win+Enter** mở terminal, **Win+D** mở ứng dụng, **Ctrl+Space** đổi VI/EN và **Win+F1** xem phím tắt.
+
+Linux Mint 27 đang ở giai đoạn [beta](https://blog.linuxmint.com/?p=5120). Kiểm tra phụ thuộc với Cinnamon trên kho Ubuntu 26.04 chưa bao gồm các gói riêng của Mint hay bước đăng nhập trên ISO Mint.
 
 Tuỳ chọn:
 
 | Lệnh | Làm gì |
 |---|---|
+| `./install.sh --i3-only` | Cài i3 và tiện ích, bỏ qua các lựa chọn bổ sung |
 | `./install.sh` | Hỏi hết các lựa chọn ở đầu, rồi cài một mạch |
-| `./install.sh -y` | Đồng ý hết, không hỏi |
+| `./install.sh -y` | Đồng ý mọi lựa chọn áp dụng được, kể cả gỡ Snap và ứng dụng Snap trên Ubuntu, đổi shell, cài driver và phần mềm bên ngoài |
 | `./install.sh --dry-run` | Chỉ in ra những việc sẽ làm, không thay đổi gì (`-y --dry-run`: xem cả các món tuỳ chọn) |
 | `./install.sh --no-sudo` | Không cài gói, chỉ chép cấu hình (máy đã có sẵn các gói) |
 
 Script hỏi trước, sau đó tự làm:
 
-1. Cài các gói bằng `apt` (gói nào bản phân phối không có thì bỏ qua và báo): i3, polybar, picom, rofi, dunst, kitty, fish, Fcitx5 + Unikey, Neovim, ripgrep, fd, gh, Xorg (Ubuntu 26.04 không cài sẵn).
+1. Cài các gói bằng APT. Thiếu gói bắt buộc như Xorg, i3, i3lock hay Fcitx5 + Unikey thì dừng trước khi chép cấu hình. Thiếu gói phụ thì báo và bỏ qua. Script kiểm tra file phiên i3, các lệnh chính và cú pháp cấu hình sau khi cài gói.
 2. Các món tuỳ chọn, chỉ hỏi những món máy chưa có (xem [Ứng dụng và phần cứng](#ứng-dụng-và-phần-cứng)).
 3. **Sao lưu** cấu hình cũ vào `~/.config-backup-i3-<ngày-giờ>/` rồi chép cấu hình vào `~/.config/`, cài font icon.
 4. Tự chỉnh theo máy: tên pin, picom/polybar bản cũ, ví mật khẩu (KWallet hoặc GNOME Keyring) để trình duyệt và ứng dụng không bắt đăng nhập lại trong i3.
@@ -37,7 +48,7 @@ Script hỏi trước, sau đó tự làm:
 6. Node.js LTS bằng nvm; Neovim: cài sẵn plugin, language server, bộ tô màu cú pháp (xem [Neovim](#neovim)).
 7. Đổi shell mặc định sang fish.
 
-Chạy lại script nhiều lần vẫn an toàn. Mỗi lần push, GitHub tự cài thử `./install.sh -y` trên một container Ubuntu 26.04 sạch (xem `.github/workflows/check.yml`).
+Có thể chạy lại cùng lệnh để cập nhật. Xem các bước kiểm tra trong `.github/workflows/check.yml`.
 
 ## Cập nhật
 
@@ -160,7 +171,7 @@ không được ra `QT_QPA_PLATFORM=xcb`.
 
 **Không gõ được tiếng Việt trong Brave, Chrome, VS Code, Claude… trên Plasma Wayland.** Chạy lại `./install.sh`, đồng ý thêm cờ gõ tiếng Việt, rồi thoát hẳn ứng dụng và mở lại từ menu. Đừng tự chạy `fcitx5 -r` trong Plasma: bản đó không nhận được bộ gõ Wayland của KWin.
 
-**Màn hình đăng nhập không có phiên i3.** Ubuntu/Kubuntu 26.04 không cài sẵn Xorg; `install.sh` cài `xserver-xorg`. Nếu đã chạy với `--no-sudo` thì cài tay: `sudo apt install xserver-xorg`.
+**Màn hình đăng nhập không có phiên i3.** Chạy `./install.sh --i3-only` để cài cả Xorg và i3. Nếu APT báo thiếu gói, kiểm tra kết nối mạng, nguồn phần mềm (cần thành phần `universe` của Ubuntu) và kết quả `sudo apt-get update`. Sau khi cài thành công, kiểm tra `ls /usr/share/xsessions/i3.desktop` và đăng xuất. Nếu màn hình đăng nhập vẫn dùng danh sách phiên cũ, khởi động lại máy.
 
 **Độ sáng không đổi khi bấm phím.** Lần cài đầu script thêm bạn vào nhóm `video`; cần đăng xuất rồi đăng nhập lại.
 
@@ -186,6 +197,7 @@ fonts/                  Material Design Icons (font icon của thanh trên)
 extras/msi/             liên kết Power mode ↔ chế độ MSI (chỉ cho máy có msi-ec)
 extras/plasma/          dọn đồ phiên i3 để lại khi vào Plasma Wayland
 tests/i3-commands.sh    chạy i3 thật trên X riêng, kiểm tra cú pháp mọi lệnh i3 (phím tắt, for_window, Win+F1)
+tests/installer.sh      kiểm tra ngoại tuyến trong HOME tạm, dùng APT và sudo giả lập
 ```
 
 ## Ghi chú

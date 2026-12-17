@@ -126,7 +126,7 @@ case "$1" in
       mute) pactl set-sink-mute @DEFAULT_SINK@ toggle ;;
     esac
     vol=$(pactl get-sink-volume @DEFAULT_SINK@ | grep -o '[0-9]*%' | head -1 | tr -d %)
-    if pactl get-sink-mute @DEFAULT_SINK@ | grep -q yes; then
+    if LC_ALL=C pactl get-sink-mute @DEFAULT_SINK@ | grep -q yes; then
       notify "Volume muted" 0
     else
       notify "Volume $vol%" "$vol"
@@ -134,7 +134,7 @@ case "$1" in
     ;;
   mic)
     pactl set-source-mute @DEFAULT_SOURCE@ toggle
-    if pactl get-source-mute @DEFAULT_SOURCE@ | grep -q yes; then
+    if LC_ALL=C pactl get-source-mute @DEFAULT_SOURCE@ | grep -q yes; then
       notify "Microphone off"
     else
       notify "Microphone on"

@@ -35,6 +35,9 @@ jobs:
       - name: Chạy thử install.sh --dry-run
         run: ./install.sh --dry-run </dev/null
 
+      - name: Kiểm tra cài lại, thiếu gói và môi trường KDE/Cinnamon trong HOME tạm
+        run: tests/installer.sh
+
   # i3 -C không kiểm tra phần lệnh: chạy i3 thật trên Xvfb và gửi từng lệnh của cấu hình
   i3-commands:
     runs-on: ubuntu-latest
@@ -73,11 +76,19 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - name: ./install.sh -y (lần 1, máy mới)
+      - name: Chuẩn bị bản sao cho người dùng thường
         run: |
           cp -r "$GITHUB_WORKSPACE" /home/tester/i3-dotfiles
           chown -R tester: /home/tester/i3-dotfiles
-          su - tester -c 'cd i3-dotfiles && ./install.sh -y'
+
+      - name: Cài riêng i3 trước trên Ubuntu 26.04 sạch
+        if: matrix.image == 'ubuntu:26.04'
+        run: |
+          su - tester -c 'cd i3-dotfiles && ./install.sh --i3-only && tests/fresh-install-check.sh --i3-only'
+          getent passwd tester | grep -q '/bin/bash$'
+
+      - name: ./install.sh -y (lần 1)
+        run: su - tester -c 'cd i3-dotfiles && ./install.sh -y'
 
       - name: ./install.sh -y (lần 2, chạy lại)
         run: su - tester -c 'cd i3-dotfiles && ./install.sh -y'

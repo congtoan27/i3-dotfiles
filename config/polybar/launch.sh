@@ -4,8 +4,9 @@
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/polybar-launch.lock"
 flock 9
 
-pkill -x polybar
-while pgrep -x polybar >/dev/null; do sleep 0.1; done
+uid=$(id -u)
+pkill -u "$uid" -x polybar
+while pgrep -u "$uid" -x polybar >/dev/null; do sleep 0.1; done
 
 log="${XDG_RUNTIME_DIR:-/tmp}/polybar.log"
 : > "$log"

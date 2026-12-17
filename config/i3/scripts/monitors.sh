@@ -8,7 +8,7 @@
 #               mở máy thì quay lại chế độ trước đó (Extend / Duplicate / Laptop only)
 set -u
 # Số thập phân dùng dấu chấm như xrandr (locale vi_VN viết 59,95 làm awk/printf đọc và in sai)
-export LC_NUMERIC=C
+export LC_ALL=C.UTF-8
 
 # Độ phân giải đã chọn, mỗi dòng: CỔNG ĐỘ_PHÂN_GIẢI TẦN_SỐ  (vd. HDMI-1 1920x1080 75.00)
 saved="$HOME/.config/i3/monitors.conf"
@@ -106,12 +106,14 @@ menu() { rofi -dmenu -i -no-custom -markup-rows -format i -p "$1" -theme-str 'wi
 case "${1:-auto}" in
   auto)
     detect
+    # Máy bàn, máy ảo: giữ bố trí hiện tại, không tắt màn hình phụ hay truyền --output rỗng.
+    if [ -z "$internal" ]; then wallpaper; exit 0; fi
     if [ -n "$external" ]; then apply external; else apply internal; fi ;;
 
   menu)
     detect
     rows=(); actions=()
-    if [ -n "$external" ]; then
+    if [ -n "$internal" ] && [ -n "$external" ]; then
       rows+=("$(icon '' 'Laptop only')" "$(icon '' 'Duplicate')"
              "$(icon '' 'Extend')" "$(icon '' 'External only')")
       actions+=(internal mirror extend external)

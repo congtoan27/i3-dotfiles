@@ -6,20 +6,23 @@
 #   ./install.sh -y          đồng ý hết, không hỏi
 #   ./install.sh --dry-run   chỉ in ra những việc sẽ làm, không thay đổi gì
 #   ./install.sh --no-sudo   không cài gói, không làm gì cần sudo (chỉ chép cấu hình)
+#   ./install.sh --i3-only   cài i3 và tiện ích, giữ Snap, shell và driver, bỏ qua bộ lập trình
 set -eEuo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
-YES=0; DRY=0; NOSUDO=0; RELOGIN=0; REBOOT=0
+YES=0; DRY=0; NOSUDO=0; I3_ONLY=0; RELOGIN=0; REBOOT=0
 for a in "$@"; do
   case "$a" in
     -y|--yes)  YES=1 ;;
     --dry-run) DRY=1 ;;
     --no-sudo) NOSUDO=1 ;;
-    -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+    --i3-only) I3_ONLY=1 ;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
     *) echo "Không hiểu tuỳ chọn: $a (xem ./install.sh --help)"; exit 1 ;;
   esac
 done
+if (( YES && I3_ONLY )); then echo "Chỉ chọn một trong -y và --i3-only."; exit 1; fi
 
 # Ghi lại mọi thứ in ra màn hình vào log (chạy thử thì không ghi gì)
 LOG=""; TEE_PID=""; KEEP_PID=""
@@ -30,7 +33,7 @@ if [ "$DRY" = 0 ]; then
   TEE_PID=$!
 fi
 on_exit() {
-  [ -n "$KEEP_PID" ] && kill "$KEEP_PID" 2>/dev/null
+  if [ -n "$KEEP_PID" ]; then kill "$KEEP_PID" 2>/dev/null || true; fi
   if [ -n "$TEE_PID" ]; then exec >&- 2>&-; wait "$TEE_PID" 2>/dev/null; fi
   return 0
 }
@@ -55,9 +58,11 @@ warn() { printf '   \033[33m! %s\033[0m\n' "$*"; }
 die()  { printf '\033[31mLỗi: %s\033[0m\n' "$*"; exit 1; }
 run()  { if [ "$DRY" = 1 ]; then printf '   $ %s\n' "$*"; else "$@"; fi; }
 ask()  {
+  [ "$I3_ONLY" = 1 ] && return 1
   [ "$YES" = 1 ] && return 0
   [ "$DRY" = 1 ] && { info "(hỏi) $1 → bỏ qua khi chạy thử"; return 1; }
-  local r; read -rp "   $1 [y/N] " r; [[ ${r:-} =~ ^[YyCc] ]]
+  [ -t 0 ] || return 1
+  local r; read -rp "   $1 [y/N] " r && [[ ${r:-} =~ ^[YyCc] ]]
 }
 has()  { command -v "$1" >/dev/null 2>&1; }
 # so sánh phiên bản: ver_ge 3.6.1 3.7  → sai
@@ -69,15 +74,20 @@ say "Kiểm tra hệ thống"
 [ -r /etc/os-release ] || die "không đọc được /etc/os-release."
 . /etc/os-release
 case " ${ID:-} ${ID_LIKE:-} " in
-  *" debian "*|*" ubuntu "*) info "Hệ điều hành: ${PRETTY_NAME:-$ID}" ;;
+  *" debian "*|*" ubuntu "*|*" linuxmint "*) info "Hệ điều hành: ${PRETTY_NAME:-$ID}" ;;
   *) die "chỉ hỗ trợ Debian, Ubuntu, Linux Mint (đang là: ${PRETTY_NAME:-$ID})." ;;
 esac
 has apt-get || die "không có apt-get."
+USER=$(id -un)
+if [ "$NOSUDO" = 0 ] && [ "$DRY" = 0 ]; then has sudo || die "Cần sudo để cài gói."; fi
 
 # Ví mật khẩu: KWallet (máy có KDE) hay GNOME Keyring (Ubuntu, Mint, …)
-if has kwalletd6 || has kwalletd5; then KEYRING=kde; else KEYRING=gnome; fi
+if [[ ${XDG_CURRENT_DESKTOP:-} == *Cinnamon* ]] || { [ "$ID" = linuxmint ] && has cinnamon; }; then
+  KEYRING=gnome
+elif has kwalletd6 || has kwalletd5; then KEYRING=kde
+else KEYRING=gnome; fi
 KEYRING=${I3D_KEYRING:-$KEYRING}     # chỉ để thử: I3D_KEYRING=gnome ./install.sh …
-info "Ví mật khẩu sẽ dùng: $([ $KEYRING = kde ] && echo KWallet || echo 'GNOME Keyring')"
+info "Ví mật khẩu sẽ dùng: $([ "$KEYRING" = kde ] && echo KWallet || echo 'GNOME Keyring')"
 
 # ── Hỏi trước mọi lựa chọn; sau đó cài một mạch, không hỏi gì nữa ──
 NVM_VERSION=v0.41.0
@@ -89,13 +99,15 @@ is_msi=0; grep -qi 'micro-star' /sys/class/dmi/id/sys_vendor 2>/dev/null && is_m
 nvidia_gpu=0; has lspci && [ "$(lspci -d 10de: 2>/dev/null | grep -ciE 'vga|3d|display')" -gt 0 ] && nvidia_gpu=1
 
 say "Chọn những gì sẽ cài (trả lời xong là cài một mạch)"
-if [ "$YES" = 0 ] && [ "$DRY" = 0 ] && [ ! -t 0 ]; then
+if [ "$I3_ONLY" = 1 ]; then
+  info "Chỉ cài i3 và tiện ích (--i3-only)"
+elif [ "$YES" = 0 ] && [ "$DRY" = 0 ] && [ ! -t 0 ]; then
   warn "Không có terminal để hỏi: mọi câu hỏi coi như trả lời 'không' (dùng -y để đồng ý hết)"
 fi
 W_NOSNAP=0 W_BRAVE=0 W_CLAUDE=0 W_TIMESHIFT=0 W_NVIDIA=0 W_MSIEC=0 W_MCC=0 W_MSILINK=0 W_FISH=0
 W_NODE=0 W_NVIM=0
-if [ "$NOSUDO" = 0 ]; then
-  if [ "$is_ubuntu" = 1 ] && { pkg_ok snapd || [ ! -e /etc/apt/preferences.d/nosnap.pref ]; } &&
+if [ "$NOSUDO" = 0 ] && [ "$I3_ONLY" = 0 ]; then
+  if [ "$ID" = ubuntu ] && { pkg_ok snapd || [ ! -e /etc/apt/preferences.d/nosnap.pref ]; } &&
      ask "Gỡ snap (snapd và các ứng dụng snap, cả Firefox bản snap) và chặn cài lại?"; then W_NOSNAP=1; fi
   if ! pkg_ok brave-origin && ask "Cài trình duyệt Brave Origin (kho apt chính thức của Brave)?"; then W_BRAVE=1; fi
   if ! pkg_ok claude-desktop && ask "Cài Claude Desktop (kho apt chính thức của Anthropic)?"; then W_CLAUDE=1; fi
@@ -115,8 +127,9 @@ if [ "$NOSUDO" = 0 ]; then
   if [ "$(basename "$(getent passwd "$USER" | cut -d: -f7)")" != fish ] &&
      ask "Đổi shell mặc định sang fish (dấu nhắc và màu đã cấu hình sẵn)?"; then W_FISH=1; fi
 fi
-if [ ! -s "$HOME/.nvm/nvm.sh" ] && ask "Cài Node.js LTS bằng nvm $NVM_VERSION (cần cho Neovim và dự án React/Playwright)?"; then W_NODE=1; fi
-if grep -qs "$NVIM_MARK" "$CONF/nvim/init.lua"; then
+if [ "$NOSUDO" = 0 ] && [ ! -s "$HOME/.nvm/nvm.sh" ] && ask "Cài Node.js LTS bằng nvm $NVM_VERSION (cần cho Neovim và dự án React/Playwright)?"; then W_NODE=1; fi
+if [ "$I3_ONLY" = 1 ]; then W_NVIM=0
+elif grep -qs "$NVIM_MARK" "$CONF/nvim/init.lua"; then
   W_NVIM=1; info "Neovim: cập nhật cấu hình đã cài từ repo này"
 elif ask "Cài cấu hình Neovim cho React/TypeScript và Playwright (cấu hình cũ được sao lưu)?"; then
   W_NVIM=1
@@ -145,24 +158,34 @@ if [ "$NOSUDO" = 0 ] && [ "$DRY" = 0 ]; then
 fi
 
 # ── 1. Cài gói ─────────────────────────────────────────────────
+# Thiếu một gói ở đây thì không thể đảm bảo đăng nhập, mở terminal, khóa máy và gõ tiếng Việt.
+REQUIRED=(
+  xserver-xorg xserver-xorg-input-libinput xauth x11-xserver-utils
+  i3-wm i3lock xss-lock polybar picom rofi dunst libnotify-bin kitty
+  fcitx5 fcitx5-unikey python3 jq fontconfig
+)
 PKGS=(
-  # i3 chạy trên Xorg; Ubuntu/Kubuntu 26.04 chỉ cài sẵn Wayland nên phải cài thêm
-  xserver-xorg
-  i3-wm i3lock xss-lock polybar picom rofi dunst libnotify-bin
-  kitty fish feh x11-xserver-utils xinput
+  "${REQUIRED[@]}"
+  fish feh xinput xdg-utils dbus-bin libglib2.0-bin upower procps util-linux
   brightnessctl playerctl pulseaudio-utils flameshot pavucontrol
-  jq python3 bluez network-manager ddcutil gammastep
-  fcitx5 fcitx5-unikey fcitx5-config-qt
+  bluez network-manager ddcutil gammastep
+  fcitx5-config-qt
   fcitx5-frontend-gtk3 fcitx5-frontend-gtk4 fcitx5-frontend-qt5 fcitx5-frontend-qt6
   fonts-noto-core fonts-noto-cjk fonts-dejavu-core
   breeze-cursor-theme breeze-icon-theme
   xdg-desktop-portal xdg-desktop-portal-gtk
-  # lập trình: Neovim và công cụ nó dùng (tìm file/chữ, biên dịch Tree-sitter, clipboard)
-  git curl ca-certificates gnupg unzip build-essential gh
-  neovim ripgrep fd-find wl-clipboard xclip
 )
-[ "$W_BRAVE" = 1 ] && PKGS+=(brave-origin)
-[ "$W_CLAUDE" = 1 ] && PKGS+=(claude-desktop)
+if [ "$I3_ONLY" = 0 ]; then
+  PKGS+=(git curl ca-certificates gnupg unzip build-essential gh neovim ripgrep fd-find wl-clipboard xclip)
+fi
+# Kubuntu Minimal có thể thiếu các ứng dụng mà phím tắt cần.
+if has cinnamon && [ "$KEYRING" = gnome ]; then
+  has nemo || PKGS+=(nemo)
+  has gnome-calculator || PKGS+=(gnome-calculator)
+elif has plasmashell; then
+  has dolphin || PKGS+=(dolphin)
+  has kcalc || PKGS+=(kcalc)
+fi
 [ "$W_TIMESHIFT" = 1 ] && PKGS+=(timeshift)
 # msi-ec biên dịch theo kernel: DKMS + headers của kernel đang chạy và của các kernel sau này
 if [ "$W_MSIEC" = 1 ]; then
@@ -170,8 +193,12 @@ if [ "$W_MSIEC" = 1 ]; then
   # gói headers luôn theo kernel mới: Ubuntu là linux-headers-generic, Debian là linux-headers-<kiến trúc>
   if [ "$is_ubuntu" = 1 ]; then PKGS+=(linux-headers-generic); else PKGS+=("linux-headers-$(dpkg --print-architecture)"); fi
 fi
-has tlp || PKGS+=(power-profiles-daemon)          # TLP và power-profiles-daemon không dùng chung được
-[ "$KEYRING" = gnome ] && PKGS+=(gnome-keyring libpam-gnome-keyring)
+# Giữ trình quản lý điện sẵn có nếu xung đột với power-profiles-daemon.
+if ! pkg_ok tlp && ! pkg_ok tuned-ppd && ! pkg_ok laptop-mode-tools; then
+  PKGS+=(power-profiles-daemon)
+fi
+if [ "$KEYRING" = gnome ]; then PKGS+=(gnome-keyring libpam-gnome-keyring)
+else PKGS+=(libpam-kwallet5); fi
 polkit_found=0
 for p in /usr/lib/*/libexec/polkit-kde-authentication-agent-1 /usr/libexec/polkit-kde-authentication-agent-1 \
          /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 /usr/libexec/polkit-gnome-authentication-agent-1 \
@@ -180,69 +207,97 @@ for p in /usr/lib/*/libexec/polkit-kde-authentication-agent-1 /usr/libexec/polki
 done
 [ "$polkit_found" = 1 ] || PKGS+=(lxpolkit)
 
+# Giới hạn thời gian chờ khóa dpkg khi máy vừa khởi động đang tự cập nhật.
+apt_run() { run sudo apt-get -o DPkg::Lock::Timeout=120 -o Acquire::Retries=3 "$@"; }
+
+# Tải vào thư mục riêng, kiểm tra trước khi thay khóa hệ thống. Lỗi kho ngoài
+# không được ngăn cài phiên i3 từ kho của bản phân phối.
+install_extra_app() (
+  local pkg=$1 key source tmp fpr
+  say "Kho apt: $pkg"
+  if [ "$DRY" = 1 ]; then
+    info "Sẽ thêm kho $pkg và cài nếu tải được"
+    return 0
+  fi
+  tmp=$(mktemp -d) || return 1
+  trap 'rm -rf "${tmp:?}"' EXIT
+  case "$pkg" in
+    brave-origin)
+      key=/usr/share/keyrings/brave-browser-archive-keyring.gpg
+      source=/etc/apt/sources.list.d/brave-browser-release.sources
+      curl -fsSL --retry 2 --max-time 60 https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg -o "$tmp/key" || return 1
+      gpg --show-keys "$tmp/key" >/dev/null || return 1
+      printf '%s\n' 'Types: deb' 'URIs: https://brave-browser-apt-release.s3.brave.com' \
+        'Suites: stable' 'Components: main' 'Architectures: amd64 arm64' "Signed-By: $key" > "$tmp/source" || return 1 ;;
+    claude-desktop)
+      key=/usr/share/keyrings/claude-desktop-archive-keyring.asc
+      source=/etc/apt/sources.list.d/claude-desktop.list
+      curl -fsSL --retry 2 --max-time 60 https://downloads.claude.ai/claude-desktop/key.asc -o "$tmp/key" || return 1
+      fpr=$(gpg --show-keys --with-colons "$tmp/key" | awk -F: '/^pub:/ {primary=1} /^fpr:/ && primary {print $10; primary=0}') || return 1
+      if [ "$fpr" != 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE ]; then
+        warn "Khóa ký Claude Desktop không khớp dấu vân tay công bố"
+        return 1
+      fi
+      echo "deb [arch=amd64,arm64 signed-by=$key] https://downloads.claude.ai/claude-desktop/apt/stable stable main" > "$tmp/source" || return 1 ;;
+    *) return 1 ;;
+  esac
+  sudo install -m 644 "$tmp/key" "$key" &&
+    sudo install -m 644 "$tmp/source" "$source" &&
+    apt_run -o "Dir::Etc::sourcelist=$source" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 update &&
+    apt_run install --no-remove -y "$pkg"
+)
+
 if [ "$NOSUDO" = 1 ]; then
   say "Bỏ qua cài gói (--no-sudo)"
 else
   say "Cài gói (cần mật khẩu sudo)"
-  run sudo apt-get update
+  apt_run update
+
+  # Cố định ngôn ngữ riêng cho apt-cache (ví dụ vi_VN dịch Candidate thành Ứng cử).
+  declare -A ok=()
+  candidates=$(LC_ALL=C apt-cache policy "${PKGS[@]}" |
+    awk '/^[^ ]/ { p = $0; sub(/:$/, "", p) } /^  Candidate:/ && $2 != "(none)" { print p }') ||
+    die "Không đọc được danh sách gói APT."
+  while read -r p; do [ -z "$p" ] || ok[$p]=1; done <<< "$candidates"
+  avail=(); missing=(); required_missing=()
+  for p in "${REQUIRED[@]}"; do
+    [ -n "${ok[$p]:-}" ] || required_missing+=("$p")
+  done
+  if (( ${#required_missing[@]} )); then
+    msg="Thiếu gói bắt buộc: ${required_missing[*]}. Kiểm tra nguồn APT (Ubuntu cần universe) và chạy sudo apt-get update."
+    if [ "$DRY" = 1 ]; then warn "$msg"; else die "$msg"; fi
+  fi
+  for p in "${PKGS[@]}"; do
+    if [ -n "${ok[$p]:-}" ]; then avail+=("$p"); else missing+=("$p"); fi
+  done
+  if (( ${#missing[@]} )); then warn "APT chưa có các gói: ${missing[*]}"; fi
+  if (( ${#avail[@]} )); then apt_run install --no-remove -y "${avail[@]}"; fi
+  if [ "$DRY" = 0 ]; then
+    [ -x /usr/lib/xorg/Xorg ] && [ -s /usr/share/xsessions/i3.desktop ] ||
+      die "Thiếu Xorg hoặc phiên đăng nhập i3 trong /usr/share/xsessions."
+    for c in i3 i3lock xss-lock kitty rofi polybar dunst picom fcitx5; do
+      has "$c" || die "Cài đặt chưa hoàn tất, thiếu lệnh $c."
+    done
+    i3 -C -c "$HERE/config/i3/config" || die "Bản i3 trên máy không đọc được cấu hình."
+  fi
+  if [ "$W_BRAVE" = 1 ] && ! install_extra_app brave-origin; then
+    warn "Không cài được Brave Origin. Giữ Snap để tránh mất trình duyệt đang dùng."
+    W_NOSNAP=0
+  fi
+  if [ "$W_CLAUDE" = 1 ]; then install_extra_app claude-desktop || warn "Không cài được Claude Desktop"; fi
 
   # Chặn snap: gỡ snapd (gỡ luôn các ứng dụng snap) và ghim để apt không cài lại
   if [ "$W_NOSNAP" = 1 ]; then
     # Firefox/Thunderbird/Chromium của Ubuntu chỉ là gói chuyển sang bản snap
     for p in firefox thunderbird chromium-browser; do
       v=$(dpkg-query -W -f='${Version}' "$p" 2>/dev/null || true)
-      case "$v" in *snap*) run sudo apt-get purge -y "$p" ;; esac
+      case "$v" in *snap*) apt_run purge -y "$p" ;; esac
     done
-    pkg_ok snapd && run sudo apt-get purge -y snapd
+    pkg_ok snapd && apt_run purge -y snapd
     info "/etc/apt/preferences.d/nosnap.pref: không cho apt cài lại snapd"
     [ "$DRY" = 1 ] || printf 'Package: snapd\nPin: release a=*\nPin-Priority: -10\n' |
       sudo tee /etc/apt/preferences.d/nosnap.pref >/dev/null
   fi
-
-  # Kho apt chính thức của Brave và Anthropic (cần curl, gpg)
-  if [ "$W_BRAVE" = 1 ] || [ "$W_CLAUDE" = 1 ]; then
-    run sudo apt-get install -y curl ca-certificates gnupg
-  fi
-  if [ "$W_BRAVE" = 1 ]; then
-    info "Thêm kho apt của Brave"
-    run sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg \
-      https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
-    run sudo curl -fsSLo /etc/apt/sources.list.d/brave-browser-release.sources \
-      https://brave-browser-apt-release.s3.brave.com/brave-browser.sources
-  fi
-  if [ "$W_CLAUDE" = 1 ]; then
-    info "Thêm kho apt của Claude Desktop"
-    key=/usr/share/keyrings/claude-desktop-archive-keyring.asc
-    run sudo curl -fsSLo "$key" https://downloads.claude.ai/claude-desktop/key.asc
-    # dấu vân tay do Anthropic công bố; khác thì không dùng kho này
-    fpr=$(gpg --show-keys --with-colons "$key" 2>/dev/null | awk -F: '/^fpr/ {print $10; exit}' || true)
-    if [ "$DRY" = 1 ] || [ "$fpr" = 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE ]; then
-      info "/etc/apt/sources.list.d/claude-desktop.list"
-      [ "$DRY" = 1 ] || echo "deb [signed-by=$key] https://downloads.claude.ai/claude-desktop/apt/stable stable main" |
-        sudo tee /etc/apt/sources.list.d/claude-desktop.list >/dev/null
-    else
-      warn "Khóa ký của Claude Desktop không khớp dấu vân tay công bố ($fpr): bỏ qua Claude Desktop"
-      run sudo rm -f "$key"
-      keep=(); for p in "${PKGS[@]}"; do [ "$p" = claude-desktop ] || keep+=("$p"); done; PKGS=("${keep[@]}")
-    fi
-  fi
-  if [ "$W_BRAVE" = 1 ] || [ "$W_CLAUDE" = 1 ]; then run sudo apt-get update; fi
-
-  # Hỏi apt một lần cho mọi gói (hỏi từng gói mất gần 1 giây): gói có Candidate là cài được
-  declare -A ok=()
-  while read -r p; do ok[$p]=1; done < <(apt-cache policy "${PKGS[@]}" 2>/dev/null |
-    awk '/^[^ ]/ { p = $0; sub(/:$/, "", p) } /^  Candidate:/ && $2 != "(none)" { print p }')
-  # chạy thử: kho Brave/Claude chưa được thêm thật nên apt chưa biết các gói này
-  if [ "$DRY" = 1 ]; then
-    if [ "$W_BRAVE" = 1 ]; then ok[brave-origin]=1; fi
-    if [ "$W_CLAUDE" = 1 ]; then ok[claude-desktop]=1; fi
-  fi
-  avail=(); missing=()
-  for p in "${PKGS[@]}"; do
-    if [ -n "${ok[$p]:-}" ]; then avail+=("$p"); else missing+=("$p"); fi
-  done
-  [ ${#missing[@]} -gt 0 ] && warn "Bản phân phối này không có (bỏ qua): ${missing[*]}"
-  run sudo apt-get install -y "${avail[@]}"
 
   # brightnessctl cần nhóm video; ddcutil bản cũ (1.x) cần nhóm i2c
   for g in video i2c; do
@@ -272,7 +327,9 @@ else
   fi
 
   # MControlCenter: bản .deb mới nhất trên GitHub hợp với bản Ubuntu đang dùng
-  if [ "$W_MCC" = 1 ]; then
+  if [ "$W_MCC" = 1 ] && [ "$DRY" = 1 ]; then
+    info "Sẽ tìm MControlCenter trên GitHub"
+  elif [ "$W_MCC" = 1 ]; then
     say "MControlCenter (github.com/MControlSuite/MControlCenter)"
     case "${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}" in
       jammy|noble|bookworm) deb_for=Ubuntu_24.04 ;;
@@ -297,6 +354,7 @@ fi
 # Chỉ sao lưu file bạn đã tự sửa, hoặc chưa từng do script này cài: cuối mỗi lần cài, script ghi
 # mã sha256 của mọi file nó quản lý vào MANIFEST; file còn khớp mã là bản script cài, không cần giữ.
 BK="$HOME/.config-backup-i3-$(date +%Y%m%d-%H%M%S)"
+if [ -e "$BK" ]; then BK="$BK-$$"; fi
 MANIFEST="${XDG_STATE_HOME:-$HOME/.local/state}/i3-dotfiles/files.sha256"
 MANAGED=(i3 polybar picom rofi dunst kitty gammastep fish/config.fish fish/functions/fish_prompt.fish
          fish/functions/fish_right_prompt.fish fcitx5/profile autostart/picom.desktop xdg-desktop-portal/i3-portals.conf
@@ -378,7 +436,10 @@ if has polybar; then
 fi
 
 # Tên pin và bộ sạc của máy (BAT0/BAT1, AC/ADP1, …); máy bàn thì bỏ ô pin
-bat=$(ls /sys/class/power_supply 2>/dev/null | grep -m1 '^BAT' || true)
+bat=""
+for p in /sys/class/power_supply/BAT*; do
+  if [ -d "$p" ]; then bat=${p##*/}; break; fi
+done
 ac=""
 for p in /sys/class/power_supply/*; do
   [ "$(cat "$p/type" 2>/dev/null)" = Mains ] && { ac=$(basename "$p"); break; }
@@ -412,8 +473,8 @@ default=gtk
 org.freedesktop.impl.portal.Secret=gnome-keyring"
 fi
 block="# >>> i3-dotfiles >>>  (do install.sh tạo; chỉ áp dụng cho phiên i3)
-case \"\$DESKTOP_SESSION\" in
-  *i3*)
+case \"\${DESKTOP_SESSION:-\${XDG_SESSION_DESKTOP:-}}\" in
+  i3|i3-*|*/i3|*/i3.desktop|i3.desktop)
     # Bộ gõ Fcitx5
     export GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx XMODIFIERS=@im=fcitx SDL_IM_MODULE=fcitx
     export GLFW_IM_MODULE=ibus   # kitty gõ qua giao diện IBus của Fcitx5
@@ -429,6 +490,7 @@ if [ "$DRY" = 0 ]; then
   touch "$HOME/.xsessionrc"
   # bỏ khối cũ (nếu chạy lại script) rồi thêm khối mới
   sed -i '/^# >>> i3-dotfiles >>>/,/^# <<< i3-dotfiles <<</d' "$HOME/.xsessionrc"
+  if [ -n "$(tail -c 1 "$HOME/.xsessionrc")" ]; then echo >> "$HOME/.xsessionrc"; fi
   printf '%s\n' "$block" >> "$HOME/.xsessionrc"
   mkdir -p "$CONF/xdg-desktop-portal"
   printf '%s\n' "$portals" > "$CONF/xdg-desktop-portal/i3-portals.conf"
@@ -441,7 +503,7 @@ fi
 #  - Ứng dụng chạy qua XWayland cần XMODIFIERS.
 #  - Trình duyệt / ứng dụng nhân Chromium, Electron chạy Wayland gốc cần thêm cờ IME.
 PLASMA_IM=0
-if [ -f /usr/share/wayland-sessions/plasma.desktop ] && has kwriteconfig6 &&
+if [ "$I3_ONLY" = 0 ] && [ -f /usr/share/wayland-sessions/plasma.desktop ] && has kwriteconfig6 &&
    { [ -f /usr/share/applications/org.fcitx.Fcitx5.desktop ] || [ "$DRY" = 1 ]; }; then
   say "Plasma Wayland: bộ gõ Fcitx5"
   fcitx_desktop=/usr/share/applications/org.fcitx.Fcitx5.desktop
@@ -518,7 +580,7 @@ if [ -x /usr/bin/plasma_waitforname ] && { has dunst || [ "$DRY" = 1 ]; }; then
 fi
 
 # nvidia-settings tự chạy khi đăng nhập Plasma Wayland và lần nào cũng lỗi (chỉ dùng được trên X11)
-if [ -f /usr/share/wayland-sessions/plasma.desktop ] && [ -f /etc/xdg/autostart/nvidia-settings-autostart.desktop ]; then
+if [ "$I3_ONLY" = 0 ] && [ -f /usr/share/wayland-sessions/plasma.desktop ] && [ -f /etc/xdg/autostart/nvidia-settings-autostart.desktop ]; then
   info "~/.config/autostart/nvidia-settings-autostart.desktop: tắt nvidia-settings tự chạy trong Plasma"
   if [ "$DRY" = 0 ]; then
     mkdir -p "$CONF/autostart"
@@ -550,6 +612,7 @@ export NVM_SYMLINK_CURRENT=true
   if [ "$DRY" = 0 ]; then
     touch "$HOME/.bashrc"
     sed -i '/^# >>> i3-dotfiles nvm >>>/,/^# <<< i3-dotfiles nvm <<</d' "$HOME/.bashrc"
+    if [ -n "$(tail -c 1 "$HOME/.bashrc")" ]; then echo >> "$HOME/.bashrc"; fi
     printf '%s\n' "$block" >> "$HOME/.bashrc"
   fi
 fi
@@ -558,10 +621,10 @@ fi
 # Cấu hình cần Neovim 0.11+; Ubuntu 24.04 (0.9) và Debian 13 (0.10) có bản cũ hơn: cài bản chính thức
 # vào ~/.local (không cần sudo, đứng trước bản của apt trong PATH)
 NVIM_BIN=""
-if [ "$W_NVIM" = 1 ]; then
+if [ "$W_NVIM" = 1 ] && [ "$NOSUDO" = 0 ]; then
   NVIM_BIN=$(command -v nvim || true)
   nv=""
-  [ -n "$NVIM_BIN" ] && nv=$("$NVIM_BIN" --version 2>/dev/null | awk 'NR == 1 {sub(/^v/, "", $2); print $2}' || true)
+  [ -n "$NVIM_BIN" ] && nv=$(NVIM_LOG_FILE=/dev/null "$NVIM_BIN" --version 2>/dev/null | awk 'NR == 1 {sub(/^v/, "", $2); print $2}' || true)
   if [ -z "$nv" ] || ! ver_ge "$nv" 0.11; then
     case "$(uname -m)" in x86_64) arch=x86_64 ;; aarch64) arch=arm64 ;; *) arch="" ;; esac
     if [ -z "$arch" ]; then
