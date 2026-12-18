@@ -13,6 +13,10 @@ sed -i '/^spawn.*-at-startup /d' "$XDG_CONFIG_HOME/niri/config.kdl"
 echo 'xwayland-satellite { off; }' >> "$XDG_CONFIG_HOME/niri/config.kdl"
 export LIBGL_ALWAYS_SOFTWARE=1
 xvfb-run -a dbus-run-session -- bash -eu <<'SESSION'
+# Container Ubuntu không chạy bus hệ thống. Waybar có thể bị lỗi ở mô-đun
+# Bluetooth khi không kết nối được. Dùng bus tạm cho cả hai loại kết nối
+# để kiểm tra đủ các mô-đun mà không truy cập dịch vụ hệ thống của máy thật.
+export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
 niri >"$HOME/niri.log" 2>&1 &
 pid=$!
 cleanup() {
