@@ -43,6 +43,12 @@ Script không gỡ gói hay xóa thư mục i3 trên máy. Nếu có `~/.config/
 
 Có thể chạy lại cùng lệnh để cập nhật. Cấu hình cũ hoặc đã chỉnh được sao lưu trong `~/.config-backup-niri-<ngày-giờ>/`. Nhật ký và danh sách mã SHA-256 nằm trong `~/.local/state/niri-dotfiles/`. Để khôi phục, chép các file cần thiết từ bản sao lưu về đúng vị trí. File `.bashrc` thuộc thư mục nhà, còn các thư mục như `niri`, `kitty` hoặc `waybar` thuộc `~/.config/`.
 
+### Khởi động Waybar và Mako
+
+Trong Niri, `~/.config/niri/scripts/session.sh` mở Waybar và Mako rồi dừng chúng khi thoát phiên. Để systemd không mở thêm bản thứ hai hoặc chạy chúng khi đăng nhập Plasma hay Cinnamon, trình cài tạo hai liên kết đến `/dev/null` tại `~/.config/systemd/user/waybar.service` và `~/.config/systemd/user/mako.service`. Thay đổi chỉ áp dụng cho tài khoản cài đặt. Các tệp dịch vụ cá nhân có trước được chuyển vào thư mục sao lưu.
+
+Đăng xuất rồi đăng nhập lại để áp dụng nếu hai chương trình đã chạy trước khi cài. Khi ngừng dùng bộ cấu hình này, chạy `systemctl --user unmask waybar.service mako.service` để bỏ chặn. Nếu có tệp dịch vụ riêng, khôi phục chúng từ bản sao lưu rồi chạy `systemctl --user daemon-reload`.
+
 ## Phím tắt
 
 | Phím | Thao tác |

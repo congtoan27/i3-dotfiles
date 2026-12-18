@@ -41,6 +41,9 @@ for keyring in gnome kde; do
   export HOME="$tmp/$keyring" NIRI_KEYRING="$keyring"
   C="$HOME/.config"
   mkdir -p "$C/fcitx5" "$C/i3/images"
+  mkdir -p "$C/systemd/user"
+  echo custom-unit > "$C/systemd/user/waybar.service"
+  ln -s missing.service "$C/systemd/user/mako.service"
   echo custom > "$C/fcitx5/profile"
   echo previous > "$HOME/.xsessionrc"
   echo wallpaper > "$C/i3/images/wallpaper.png"
@@ -50,6 +53,11 @@ for keyring in gnome kde; do
   ./install.sh --no-sudo --niri-only > "$tmp/reinstall"
   grep -qx '// user' "$HOME"/.config-backup-niri-*/niri/config.kdl
   cmp config/niri/config.kdl "$C/niri/config.kdl"
+  grep -qx custom-unit "$HOME"/.config-backup-niri-*/systemd/user/waybar.service
+  [ "$(readlink "$HOME"/.config-backup-niri-*/systemd/user/mako.service)" = missing.service ]
+  for unit in waybar mako; do
+    [ "$(readlink "$C/systemd/user/$unit.service")" = /dev/null ]
+  done
   grep -qx custom "$C/fcitx5/profile"
   grep -qx previous "$HOME/.xsessionrc"
   grep -qx wallpaper "$C/i3/images/wallpaper.png"

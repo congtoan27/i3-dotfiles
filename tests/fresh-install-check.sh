@@ -16,6 +16,9 @@ for c in niri niri-session swayidle swaylock swaybg xwayland-satellite Xwayland 
 done
 check "phiên Wayland" test -s /usr/share/wayland-sessions/niri.desktop
 check "dịch vụ Niri" test -s /usr/lib/systemd/user/niri.service
+for unit in waybar mako; do
+  check "chặn systemd chạy thêm $unit" test "$(readlink "$C/systemd/user/$unit.service")" = /dev/null
+done
 check "cấu hình Niri" niri validate -c "$C/niri/config.kdl"
 check "cấu hình Waybar" jq -e '.["modules-left"] | index("niri/workspaces")' "$C/waybar/config.jsonc"
 check "portal" test -s "$C/xdg-desktop-portal/niri-portals.conf"

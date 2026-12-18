@@ -455,6 +455,27 @@ run mkdir -p "$HOME/.local/share/fonts"
 run cp "$HERE/fonts/materialdesignicons-webfont.ttf" "$HOME/.local/share/fonts/"
 has fc-cache && run fc-cache -f "$HOME/.local/share/fonts" >/dev/null
 
+# Các gói có thể bật dịch vụ cho mọi phiên đồ họa qua /etc/systemd/user.
+# Chỉ session.sh của Niri chạy hai chương trình. Tạo mask theo tài khoản
+# kể cả khi cài từ TTY hoặc trong container không có systemd đang chạy.
+say "Để phiên Niri quản lý Waybar và Mako"
+unit_dir="$CONF/systemd/user"
+run mkdir -p "$unit_dir"
+for unit in waybar.service mako.service; do
+  path="$unit_dir/$unit"
+  if [ -L "$path" ] && [ "$(readlink "$path")" = /dev/null ]; then continue; fi
+  if [ -e "$path" ] || [ -L "$path" ]; then
+    [ ! -d "$path" ] || die "$path là thư mục, không thể tạo liên kết."
+    run mkdir -p "$BK/systemd/user"
+    run mv "$path" "$BK/systemd/user/$unit"
+    info "Đã sao lưu $unit tại $BK/systemd/user/"
+  fi
+  run ln -sT /dev/null "$path"
+done
+if [ "$DRY" = 0 ] && has systemctl && [ -S "${XDG_RUNTIME_DIR:-}/systemd/private" ]; then
+  systemctl --user daemon-reload || warn "Đăng nhập lại để systemd nhận cấu hình mới."
+fi
+
 # ── 4. Portal theo phiên Niri, giữ nguyên Plasma và Cinnamon ──
 say "Cấu hình Wayland cho Niri"
 if [ "$DRY" = 0 ]; then
