@@ -1,0 +1,42 @@
+{
+  "Playwright · File test mới": {
+    "prefix": "pwfile",
+    "body": [
+      "import { test, expect } from '@playwright/test';",
+      "",
+      "test('${1:tên test}', async ({ page }) => {",
+      "  await page.goto('${2:https://example.com}');",
+      "  await expect(page.getByRole('heading', { name: '${3:Example Domain}' })).toBeVisible();",
+      "  $0",
+      "});"
+    ]
+  },
+  "Playwright · Test": {
+    "prefix": "pwtest",
+    "body": [
+      "test('${1:tên test}', async ({ page }) => {",
+      "  $0",
+      "});"
+    ]
+  },
+  "Playwright · Chuẩn bị trước mỗi test": {
+    "prefix": "pwbefore",
+    "body": [
+      "test.beforeEach(async ({ page }) => {",
+      "  $0",
+      "});"
+    ]
+  },
+  "Playwright · Bấm nút theo tên": {
+    "prefix": "pwclick",
+    "body": "await page.getByRole('button', { name: '${1:Lưu}' }).click();$0"
+  },
+  "Playwright · Nhập theo nhãn": {
+    "prefix": "pwfill",
+    "body": "await page.getByLabel('${1:Email}').fill('${2:user@example.com}');$0"
+  },
+  "Playwright · Kiểm tra hiển thị": {
+    "prefix": "pwexpect",
+    "body": "await expect(page.getByText('${1:Thành công}')).toBeVisible();$0"
+  }
+}

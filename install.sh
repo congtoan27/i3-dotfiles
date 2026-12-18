@@ -661,7 +661,10 @@ say "Xong"
 [ "$RELOGIN" = 1 ] && info "Bạn vừa được thêm vào nhóm video/i2c (chỉnh độ sáng): cần đăng xuất rồi đăng nhập lại."
 [ "$REBOOT" = 1 ] && info "Driver NVIDIA vừa được cài: khởi động lại máy."
 [ "$W_NODE" = 1 ] && info "Node.js: mở terminal mới rồi gõ 'node -v' (đổi bản: nvm install 22, nvm use 22)."
-[ "$W_NVIM" = 1 ] && info "Neovim: gõ 'nvim', bấm Space rồi đợi để xem phím tắt (README: mục Neovim)."
+if [ "$W_NVIM" = 1 ]; then
+  info "Neovim: gõ 'nvim', bấm Space rồi đợi để xem phím tắt."
+  info "Playwright: trong dự án đã cài @playwright/test và trình duyệt, dùng Space tt / tf / pt để chạy một test, một file hoặc cả dự án."
+fi
 [ "$PLASMA_IM" = 1 ] && info "Plasma Wayland: đăng nhập lại Plasma và thoát hẳn rồi mở lại trình duyệt/ứng dụng để gõ tiếng Việt."
 if [ "$NOSUDO" = 1 ]; then
   info "Đã bỏ qua cài gói. Nếu chưa có Niri, chạy lại ./install.sh --niri-only."

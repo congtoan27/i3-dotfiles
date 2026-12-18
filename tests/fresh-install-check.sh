@@ -74,6 +74,14 @@ check "blink.cmp có lõi đã biên dịch" bash -c "ls $N/lazy/blink.cmp/targe
 check "telescope-fzf-native đã build" bash -c "ls $N/lazy/telescope-fzf-native.nvim/build/*.so"
 for p in vtsls eslint-lsp prettierd lua-language-server; do check "Mason: $p" test -d "$N/mason/packages/$p"; done
 for p in tsx typescript javascript lua; do check "Tree-sitter: $p" test -s "$N/lazy/nvim-treesitter/parser/$p.so"; done
+check "plugin neotest-playwright" test -d "$N/lazy/neotest-playwright/.git"
+check "mẫu code Playwright cho TypeScript" jq -e '
+  ["pwfile","pwtest","pwbefore","pwclick","pwfill","pwexpect"] - [.[].prefix] == []
+' "$C/nvim/snippets/typescript.json"
+check "phím tắt Playwright" nvim --headless -i NONE \
+  "+lua for _, key in ipairs({'tt','tf','pt','pu','pr','pc','pa','pp','pP'}) do
+    if vim.fn.maparg(' ' .. key, 'n', false, true).lhs == nil then vim.cmd('cq') end
+  end" +qa
 check "Neovim mở không lỗi" nvim --headless \
   "+lua if vim.v.errmsg ~= '' then io.stderr:write(vim.v.errmsg); vim.cmd('cq') end" +qa
 

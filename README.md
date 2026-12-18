@@ -114,7 +114,17 @@ lazy.nvim quản lý plugin (phiên bản ghim trong `lazy-lock.json`), Mason t�
 (vtsls, ESLint, Tailwind, CSS/HTML/JSON, Emmet) và Prettier, Tree-sitter tô màu cú pháp,
 neotest + neotest-playwright chạy test. Cần Node.js (script cài bằng nvm).
 
-Phím leader là **Space**; bấm Space rồi đợi để xem gợi ý.
+Để cài phần này, chạy `./install.sh` rồi chọn cấu hình Neovim và Node.js nếu máy chưa có. Chế độ `--niri-only` bỏ qua Neovim. Trình cài chép cấu hình và các mẫu code TypeScript. Mỗi dự án quản lý riêng phiên bản Playwright và trình duyệt cần dùng.
+
+Ví dụ với dự án npm đã có `package-lock.json`, `@playwright/test` và `playwright.config.ts`, mở terminal tại thư mục gốc của dự án và chạy
+
+```bash
+npm ci
+npx playwright install chromium
+nvim .
+```
+
+Phím leader là **Space**. Bấm Space rồi đợi để xem gợi ý.
 
 | Phím | Việc |
 |---|---|
@@ -128,9 +138,14 @@ Phím leader là **Space**; bấm Space rồi đợi để xem gợi ý.
 | Space tt / tf / tl | Chạy test dưới con trỏ / cả file / lần trước |
 | Space ts / to, ]t [t | Danh sách test / kết quả, test lỗi kế tiếp |
 | Space pp / pP | Chọn project Playwright (chromium, firefox…) / chế độ chạy (headed, debug) |
+| Space pt | Chạy toàn bộ test bằng Playwright CLI với reporter của dự án |
 | Space pu / pr / pc / pa | Playwright UI / báo cáo HTML / codegen / mở trace của test |
 | Ctrl+\ | Terminal nổi (chạy `npm run dev`…) |
 | ]h [h, Space gp / gb | Đoạn thay đổi git, xem đoạn thay đổi / ai sửa dòng này |
+
+Trong dự án TypeScript có `playwright.config.ts`, dùng Playwright được cài trong dự án. Lưu file trước khi chạy. Lần đầu mở nhóm phím test, Neovim chuyển thư mục làm việc của cửa sổ hiện tại đến thư mục chứa cấu hình Playwright. Để xem báo cáo bằng **Space pr**, hãy bật reporter HTML và chạy **Space pt** trước. Trong terminal, dùng Ctrl+C để dừng tiến trình rồi Esc hai lần và `:q` để đóng.
+
+Trong file TypeScript, gõ `pwfile`, `pwtest`, `pwbefore`, `pwclick`, `pwfill` hoặc `pwexpect` ở chế độ Insert. Dùng Ctrl+Space để gọi gợi ý, Enter để chọn, Tab để chuyển vị trí nhập tiếp theo.
 
 Thêm hoặc bỏ language server: sửa danh sách trong `lua/plugins/lsp.lua`, xem cài đặt bằng `:Mason`.
 Cấu hình cần Neovim 0.11: Ubuntu 26.04 có sẵn; Ubuntu 24.04 (0.9) và Debian 13 (0.10) thì script cài bản chính thức v0.11.6 vào `~/.local` (đứng trước bản của apt trong PATH). Tree-sitter dùng nhánh `master` (nhánh `main` mới cần Neovim 0.12).
