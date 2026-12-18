@@ -20,6 +20,16 @@ for unit in waybar mako; do
   check "chặn systemd chạy thêm $unit" test "$(readlink "$C/systemd/user/$unit.service")" = /dev/null
 done
 check "cấu hình Niri" niri validate -c "$C/niri/config.kdl"
+check "font Kitty" test "$(fc-match -f '%{family}' 'IBM Plex Mono')" = "IBM Plex Mono"
+check "cấu hình Fish" fish -n "$C/fish/config.fish"
+for desktop in niri KDE X-Cinnamon; do
+  check "thanh tiêu đề Kitty ($desktop)" env XDG_CURRENT_DESKTOP="$desktop" kitty +runpy '
+import os
+from kitty.cli import create_default_opts
+opts = create_default_opts()
+assert bool(opts.hide_window_decorations) == (os.environ["XDG_CURRENT_DESKTOP"] == "niri")
+'
+done
 check "cấu hình Waybar" jq -e '.["modules-left"] | index("niri/workspaces")' "$C/waybar/config.jsonc"
 check "portal" test -s "$C/xdg-desktop-portal/niri-portals.conf"
 check "Unikey" grep -qx 'Name=unikey' "$C/fcitx5/profile"

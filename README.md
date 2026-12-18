@@ -64,7 +64,7 @@ Trong Niri, `~/.config/niri/scripts/session.sh` mở Waybar và Mako rồi dừn
 | Win+R / Win+C / Win+W | Đổi độ rộng cột / căn giữa / chế độ tab |
 | Win+F / Win+Shift+F | Toàn màn hình / mở rộng cột |
 | Win+Shift+Space / Win+Space | Bật cửa sổ nổi / chuyển giữa cửa sổ nổi và cột |
-| Win+1…0 / Win+Shift+1…0 | Chọn workspace 一…十 / gửi cửa sổ tới đó |
+| Win+1…9 / Win+Shift+1…9 | Chọn workspace 一…九 / gửi cửa sổ tới đó |
 | Win+Ctrl+←/→ / thêm Shift | Đổi màn hình / chuyển cửa sổ sang màn hình khác |
 | Win+P | Menu màn hình, độ phân giải và tần số quét |
 | Win+N / Win+Ctrl+B | Mạng / Bluetooth |
@@ -76,6 +76,12 @@ Trong Niri, `~/.config/niri/scripts/session.sh` mở Waybar và Mako rồi dừn
 | Win+Shift+C / Win+Shift+R | Nạp lại Niri / Waybar |
 
 Sửa `~/.config/niri/config.kdl` để thay phím tắt, viền 2 px, góc bo 10 px hoặc khoảng cách giữa các cửa sổ. Niri tự nạp lại khi lưu. Cấu hình thanh trên ở `~/.config/waybar/config.jsonc` và `style.css`. Ảnh chụp nằm trong `~/Pictures/Screenshots/`.
+
+### Giao diện Kitty và workspace
+
+Kitty dùng IBM Plex Mono 12 pt, nền than và con trỏ mảnh. Thanh tab nằm dưới và chỉ hiện từ hai tab. Tệp `~/.config/kitty/desktop-niri.conf` ẩn thanh tiêu đề riêng trong Niri. Khi dùng Fish trong Kitty, màu gợi ý lệnh và chú thích sáng hơn. Mở cửa sổ mới để áp dụng đầy đủ các thay đổi.
+
+Có 9 workspace cố định từ 一 đến 九. Waybar ẩn ô trống Niri tự tạo cuối mỗi màn hình cho đến khi bạn chuyển tới đó hoặc mở cửa sổ trên đó.
 
 ### Laptop và màn hình rời
 

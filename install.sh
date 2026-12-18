@@ -172,7 +172,7 @@ PKGS=(
   bluez network-manager ddcutil gammastep
   fcitx5-config-qt
   fcitx5-frontend-gtk3 fcitx5-frontend-gtk4 fcitx5-frontend-qt5 fcitx5-frontend-qt6
-  fonts-noto-core fonts-noto-cjk fonts-dejavu-core
+  fonts-noto-core fonts-noto-cjk fonts-dejavu-core fonts-ibm-plex
   breeze-cursor-theme breeze-icon-theme
 )
 if [ "$NIRI_ONLY" = 0 ]; then

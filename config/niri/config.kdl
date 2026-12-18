@@ -84,7 +84,6 @@ workspace "六"
 workspace "七"
 workspace "八"
 workspace "九"
-workspace "十"
 
 binds {
     Mod+F1 { show-hotkey-overlay; }
@@ -165,7 +164,6 @@ binds {
     Mod+7 { focus-workspace "七"; }
     Mod+8 { focus-workspace "八"; }
     Mod+9 { focus-workspace "九"; }
-    Mod+0 { focus-workspace "十"; }
     Mod+Shift+1 { move-window-to-workspace "一"; }
     Mod+Shift+2 { move-window-to-workspace "二"; }
     Mod+Shift+3 { move-window-to-workspace "三"; }
@@ -175,7 +173,6 @@ binds {
     Mod+Shift+7 { move-window-to-workspace "七"; }
     Mod+Shift+8 { move-window-to-workspace "八"; }
     Mod+Shift+9 { move-window-to-workspace "九"; }
-    Mod+Shift+0 { move-window-to-workspace "十"; }
     XF86MonBrightnessUp allow-when-locked=true { spawn-sh r#""${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/osd.sh" brightness up"#; }
     Mod+Ctrl+Up allow-when-locked=true { spawn-sh r#""${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/osd.sh" brightness up"#; }
     XF86MonBrightnessDown allow-when-locked=true { spawn-sh r#""${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/osd.sh" brightness down"#; }

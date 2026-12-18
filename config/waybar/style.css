@@ -11,7 +11,7 @@ tooltip label { color: #d6d6d6; }
 #workspaces button {
     padding: 0 6px;
     margin: 4px 1px;
-    color: #80858c;
+    color: #989ea7;
     border: none;
     border-radius: 6px;
     background: transparent;
@@ -19,9 +19,18 @@ tooltip label { color: #d6d6d6; }
 #workspaces button:hover { background: #2c2f34; box-shadow: none; text-shadow: none; }
 #workspaces button.active { color: #d6d6d6; }
 #workspaces button.focused { background: #8fa8c4; color: #121212; }
-#workspaces button.urgent, #battery.critical { color: #d47a6a; }
+#workspaces button.urgent { background: #e58d83; color: #121212; }
+/* Niri luôn thêm một workspace trống ở cuối mỗi màn hình. */
+#workspaces button.empty:last-child:not(.active) {
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    opacity: 0;
+}
+#workspaces button.empty:last-child:not(.active) label { font-size: 0; }
 #tray, #custom-im, #bluetooth, #pulseaudio, #custom-brightness, #network, #battery, #clock { padding: 0 6px; }
 #custom-im, #bluetooth.connected, #battery.charging { color: #8fa8c4; }
-#network.disconnected, #pulseaudio.muted { color: #80858c; }
+#battery.critical { color: #e58d83; }
+#network.disconnected, #pulseaudio.muted { color: #989ea7; }
 #custom-power { font-size: 17px; color: #8fa8c4; padding: 0 14px 0 8px; }
-#custom-power:hover { color: #d47a6a; }
+#custom-power:hover { color: #e58d83; }

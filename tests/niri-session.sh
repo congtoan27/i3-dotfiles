@@ -40,6 +40,9 @@ export NO_AT_BRIDGE=1
 niri msg version
 niri msg action load-config-file
 niri msg -j outputs | jq -e 'length > 0'
+niri msg -j workspaces | jq -e '
+  [ .[] | select(.name != null) | .name ] | sort ==
+  (["一", "二", "三", "四", "五", "六", "七", "八", "九"] | sort)'
 niri msg action focus-workspace 五
 niri msg -j workspaces | jq -e 'any(.[]; .name == "五" and .is_focused)'
 waybar -c "$XDG_CONFIG_HOME/waybar/config.jsonc" -s "$XDG_CONFIG_HOME/waybar/style.css" >"$HOME/bar.log" 2>&1 &

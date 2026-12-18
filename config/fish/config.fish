@@ -27,10 +27,15 @@ if status is-interactive
     set -g fish_color_escape 86b8b5
     set -g fish_color_operator d8bb7a
     set -g fish_color_end 80858c
-    set -g fish_color_comment 5a5e64
+    # Tăng độ tương phản trên nền than của Kitty, giữ màu cũ ở terminal khác.
+    set -l muted 5a5e64
+    if set -q KITTY_WINDOW_ID
+        set muted 89919c
+    end
+    set -g fish_color_comment $muted
     set -g fish_color_error d47a6a
     set -g fish_color_cancel d47a6a
-    set -g fish_color_autosuggestion 5a5e64
+    set -g fish_color_autosuggestion $muted
     set -g fish_color_valid_path --underline
     set -g fish_color_selection --background=34383e
     set -g fish_color_search_match --background=34383e

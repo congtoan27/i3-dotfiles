@@ -3,7 +3,7 @@
   bg-alt: #26282c;
   border: #2c2f34;
   text:   #d6d6d6;
-  dim:    #80858c;
+  dim:    #989ea7;
   accent: #8fa8c4;
 
   background-color: transparent;
@@ -78,10 +78,10 @@ element normal.active, element alternate.active {
 }
 
 element selected.normal, element selected.active {
-  background-color: @bg-alt;
-  text-color: @accent;
+  background-color: #2c3540;
+  text-color: #bad3ec;
 }
 
 element normal.urgent, element alternate.urgent, element selected.urgent {
-  text-color: #d47a6a;
+  text-color: #e58d83;
 }
