@@ -1,0 +1,65 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "spacing": 4,
+  "modules-left": ["niri/workspaces"],
+  "modules-center": ["clock"],
+  "modules-right": ["tray", "custom/im", "bluetooth", "pulseaudio", "custom/brightness", "network", "battery", "custom/power"],
+  "niri/workspaces": {
+    "format": "{value}",
+    "on-scroll-up": "niri msg action focus-workspace-up",
+    "on-scroll-down": "niri msg action focus-workspace-down"
+  },
+  "clock": {
+    "format": "{:%a  %d %b   %H:%M}",
+    "tooltip-format": "<tt>{calendar}</tt>"
+  },
+  "tray": { "icon-size": 16, "spacing": 8 },
+  "custom/im": {
+    "exec": "\"${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/im.sh\"",
+    "interval": 1,
+    "on-click": "fcitx5-remote -t",
+    "tooltip": false
+  },
+  "bluetooth": {
+    "format": "",
+    "format-connected": " {num_connections}",
+    "format-disabled": "",
+    "on-click": "\"${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/bluetooth.sh\""
+  },
+  "pulseaudio": {
+    "format": " {volume}%",
+    "format-muted": "",
+    "scroll-step": 5,
+    "max-volume": 100,
+    "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
+    "on-click-right": "pavucontrol"
+  },
+  "custom/brightness": {
+    "exec": "\"${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/osd.sh\" brightness status",
+    "interval": 2,
+    "tooltip": false,
+    "on-click": "\"${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/osd.sh\" brightness menu",
+    "on-scroll-up": "\"${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/osd.sh\" brightness up",
+    "on-scroll-down": "\"${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/osd.sh\" brightness down"
+  },
+  "network": {
+    "format-wifi": " {signalStrength}%",
+    "format-ethernet": "",
+    "format-disconnected": "offline",
+    "tooltip-format": "{ifname}  {ipaddr}",
+    "on-click": "kitty --class floating-nmtui -e nmtui"
+  },
+  "battery": {
+    "states": { "warning": 15, "critical": 7 },
+    "format": " {capacity}%",
+    "format-charging": " {capacity}%",
+    "on-click": "\"${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/power.sh\""
+  },
+  "custom/power": {
+    "format": "",
+    "tooltip": false,
+    "on-click": "\"${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/power.sh\""
+  }
+}

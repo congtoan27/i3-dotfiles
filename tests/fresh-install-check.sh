@@ -11,17 +11,17 @@ check() {   # check "tên" lệnh…   (lệnh thành công là đạt)
 C="$HOME/.config"; N="$HOME/.local/share/nvim"
 
 echo "== Gói"
-for c in i3 i3lock xss-lock polybar picom rofi dunst kitty fish fcitx5 fcitx5-remote xrandr xrdb xauth gdbus nmtui; do
+for c in niri niri-session swayidle swaylock swaybg xwayland-satellite Xwayland waybar rofi mako kitty fish fcitx5 fcitx5-remote jq nmtui; do
   check "có lệnh $c" command -v "$c"
 done
-check "có Xorg (phiên i3)" test -x /usr/lib/xorg/Xorg
-check "có phiên i3 ở màn hình đăng nhập" test -f /usr/share/xsessions/i3.desktop
-check "cấu hình i3 hợp lệ" i3 -C -c "$C/i3/config"
-check "cấu hình Xsession hợp lệ" dash -n "$HOME/.xsessionrc"
+check "phiên Wayland" test -s /usr/share/wayland-sessions/niri.desktop
+check "dịch vụ Niri" test -s /usr/lib/systemd/user/niri.service
+check "cấu hình Niri" niri validate -c "$C/niri/config.kdl"
+check "cấu hình Waybar" jq -e '.["modules-left"] | index("niri/workspaces")' "$C/waybar/config.jsonc"
+check "portal" test -s "$C/xdg-desktop-portal/niri-portals.conf"
 check "Unikey" grep -qx 'Name=unikey' "$C/fcitx5/profile"
-check "script khóa màn hình" test -x "$C/i3/scripts/lock.sh"
-check "script chạy thanh trên" test -x "$C/polybar/launch.sh"
-if [ "${1:-}" = --i3-only ]; then
+check "khởi động tiện ích" test -x "$C/niri/scripts/session.sh"
+if [ "${1:-}" = --niri-only ]; then
   check "không cài nvm" test ! -e "$HOME/.nvm"
   check "không thêm cấu hình nvim" test ! -e "$C/nvim"
   exit "$fail"
@@ -40,12 +40,10 @@ check "kho Brave" test -s /etc/apt/sources.list.d/brave-browser-release.sources
 check "kho Claude Desktop" test -s /etc/apt/sources.list.d/claude-desktop.list
 
 echo "== Cấu hình"
-for f in i3/config i3/scripts/logout.sh polybar/config.ini picom/picom.conf rofi/config.rasi dunst/dunstrc \
+for f in niri/config.kdl niri/scripts/power.sh waybar/config.jsonc swaylock/config rofi/config.rasi mako/config \
          kitty/kitty.conf fish/config.fish fcitx5/profile nvim/init.lua nvim/lazy-lock.json; do
   check "~/.config/$f" test -s "$C/$f"
 done
-check "script i3 chạy được" test -x "$C/i3/scripts/logout.sh"
-check "~/.xsessionrc có khối i3-dotfiles" grep -q '>>> i3-dotfiles >>>' "$HOME/.xsessionrc"
 check "shell mặc định là fish" bash -c 'getent passwd "$USER" | cut -d: -f7 | grep -q fish'
 check "config.fish hợp lệ" fish -n "$C/fish/config.fish"
 

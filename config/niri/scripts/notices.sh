@@ -1,16 +1,9 @@
 #!/bin/bash
-# Thông báo nền giống KDE (chạy từ helpers.sh):
+# Thông báo nền giống KDE (chạy từ session.sh):
 #   - sắp đầy ổ đĩa: / hoặc /home còn dưới 1 GB hoặc dùng trên 95%  (kiểm tra mỗi 30 phút)
 #   - có bản cập nhật phần mềm (danh sách do apt tự tải mỗi ngày)     (kiểm tra mỗi 6 giờ)
 # Mỗi thông báo chỉ nhắc lại sau 24 giờ. Bấm vào thông báo để mở thư mục / trình cập nhật.
 state="${XDG_RUNTIME_DIR:-/tmp}/notices"
-# Chỉ chạy một bản: bản mới thay bản cũ còn sót
-pidfile="${XDG_RUNTIME_DIR:-/tmp}/notices.pid"
-old=$(cat "$pidfile" 2>/dev/null)
-if [ -n "$old" ] && [ "$old" != $$ ] && grep -q notices "/proc/$old/cmdline" 2>/dev/null; then
-  kill "$old"
-fi
-echo $$ > "$pidfile"
 mkdir -p "$state"
 
 # Đã nhắc trong 24 giờ qua chưa? (dùng thời gian sửa của file đánh dấu)
@@ -27,7 +20,7 @@ check_disk() {
       free=$(df -h --output=avail "$mnt" | tail -1 | tr -d ' ')
       ( act=$(notify-send -u critical -A open="Show files" \
                 "Disk almost full: $mnt" "Only $free free ($use% used)")
-        [ "$act" = open ] && "$HOME/.config/i3/scripts/apps.sh" files "$mnt" >/dev/null 2>&1 ) &
+        [ "$act" = open ] && "${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/apps.sh" files "$mnt" >/dev/null 2>&1 ) &
     fi
   done
 }
@@ -42,7 +35,7 @@ check_updates() {
   echo "$n" > "$state/updates"
   ( act=$(notify-send -u normal -A open="Open updates" \
             "$n software update$([ "$n" -gt 1 ] && echo s) available" "Click to install")
-    [ "$act" = open ] && "$HOME/.config/i3/scripts/apps.sh" updates >/dev/null 2>&1 ) &
+    [ "$act" = open ] && "${XDG_CONFIG_HOME:-$HOME/.config}/niri/scripts/apps.sh" updates >/dev/null 2>&1 ) &
 }
 
 sleep 120                # đợi máy khởi động xong

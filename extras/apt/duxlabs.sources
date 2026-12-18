@@ -1,0 +1,5 @@
+Types: deb
+URIs: https://ppa.launchpadcontent.net/duxlabs/dux-repo/ubuntu
+Suites: resolute
+Components: main
+Signed-By: /etc/apt/keyrings/niri-dotfiles-duxlabs.asc 6354D7C7146C2DD8F98892895ABFA2A5F21E824E

@@ -1,0 +1,7 @@
+Package: niri xwayland-satellite
+Pin: release o=LP-PPA-duxlabs-dux-repo
+Pin-Priority: 500
+
+Package: *
+Pin: release o=LP-PPA-duxlabs-dux-repo
+Pin-Priority: -1

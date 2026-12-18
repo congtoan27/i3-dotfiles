@@ -21,16 +21,12 @@ jobs:
               '#!'*python3*) echo "py_compile $f"; python3 -m py_compile "$f" ;;
             esac
           done
-          # file được Plasma đọc bằng sh, không có dòng #!
-          dash -n extras/plasma/i3-dotfiles-env.sh
-
       - name: ShellCheck (chỉ báo lỗi)
         run: |
           shellcheck --version | head -2
           git ls-files | while read -r f; do
             case "$(head -n1 "$f" | tr -d '\0')" in '#!/bin/sh'*|'#!'*bash*) echo "$f" ;; esac
           done | xargs shellcheck -S error
-          shellcheck -S error -s sh extras/plasma/i3-dotfiles-env.sh
 
       - name: Chạy thử install.sh --dry-run
         run: ./install.sh --dry-run </dev/null
@@ -38,32 +34,11 @@ jobs:
       - name: Kiểm tra cài lại, thiếu gói và môi trường KDE/Cinnamon trong HOME tạm
         run: tests/installer.sh
 
-  # i3 -C không kiểm tra phần lệnh: chạy i3 thật trên Xvfb và gửi từng lệnh của cấu hình
-  i3-commands:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Cài i3 và Xvfb
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends i3-wm xvfb
-          i3 --version
-
-      - name: Kiểm tra mọi lệnh i3 (phím tắt, for_window, Win+F1)
-        run: tests/i3-commands.sh
-
-  # Cài thử như trên máy mới: container sạch của từng bản phân phối README hỗ trợ, người dùng thường
-  # có sudo, chạy ./install.sh -y hai lần (lần hai: chạy lại vẫn an toàn) rồi kiểm tra kết quả
   fresh-install:
-    name: fresh-install (${{ matrix.image }})
-    strategy:
-      fail-fast: false
-      matrix:
-        image: ["ubuntu:26.04", "ubuntu:24.04", "debian:13"]
+    name: Niri trên Ubuntu 26.04
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    container: ${{ matrix.image }}
+    container: ubuntu:26.04
     steps:
       - name: Chuẩn bị container (apt không hỏi, người dùng thường có sudo)
         run: |
@@ -78,20 +53,24 @@ jobs:
 
       - name: Chuẩn bị bản sao cho người dùng thường
         run: |
-          cp -r "$GITHUB_WORKSPACE" /home/tester/i3-dotfiles
-          chown -R tester: /home/tester/i3-dotfiles
+          cp -r "$GITHUB_WORKSPACE" /home/tester/niri-dotfiles
+          chown -R tester: /home/tester/niri-dotfiles
 
-      - name: Cài riêng i3 trước trên Ubuntu 26.04 sạch
-        if: matrix.image == 'ubuntu:26.04'
+      - name: Cài riêng Niri trước trên Ubuntu 26.04 sạch
         run: |
-          su - tester -c 'cd i3-dotfiles && ./install.sh --i3-only && tests/fresh-install-check.sh --i3-only'
+          su - tester -c 'cd niri-dotfiles && ./install.sh --niri-only && tests/fresh-install-check.sh --niri-only'
           getent passwd tester | grep -q '/bin/bash$'
 
+      - name: Chạy thử phiên Niri cách ly
+        run: |
+          apt-get install -y --no-install-recommends xvfb xauth dbus-daemon libgl1-mesa-dri libegl-mesa0 libglx-mesa0
+          su - tester -c 'cd niri-dotfiles && timeout 60 tests/niri-session.sh'
+
       - name: ./install.sh -y (lần 1)
-        run: su - tester -c 'cd i3-dotfiles && ./install.sh -y'
+        run: su - tester -c 'cd niri-dotfiles && ./install.sh -y'
 
       - name: ./install.sh -y (lần 2, chạy lại)
-        run: su - tester -c 'cd i3-dotfiles && ./install.sh -y'
+        run: su - tester -c 'cd niri-dotfiles && ./install.sh -y'
 
       - name: Kiểm tra kết quả
-        run: su - tester -c 'bash i3-dotfiles/tests/fresh-install-check.sh'
+        run: su - tester -c 'bash niri-dotfiles/tests/fresh-install-check.sh'

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Gắn Power mode (power-profiles-daemon) với chế độ hiệu năng của MSI (msi-ec):
 #   performance -> turbo,  balanced -> comfort,  power-saver -> eco
-# Chạy nền bằng systemd --user (msi-power-mode.service), cho cả KDE và i3.
+# Chạy nền bằng systemd --user (msi-power-mode.service), cho cả KDE và Niri.
 # Cần quy tắc udev 99-msi-shift-mode.rules (install.sh cài vào /etc/udev/rules.d) để ghi được.
 f=/sys/devices/platform/msi-ec/shift_mode
 

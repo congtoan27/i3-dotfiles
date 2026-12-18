@@ -29,9 +29,9 @@ choice=$(printf '%s\n' \
   "$(icon '' "Power mode: ${cur:-unavailable}$(msi_tag "$(cat "$shift_mode" 2>/dev/null)")")" | menu 'Power')
 
 case "$choice" in
-  0) loginctl lock-session ;;
+  0) swaylock -f ;;
   1) systemctl suspend ;;
-  2) confirm 'Log out'   && exec "$HOME/.config/i3/scripts/logout.sh" ;;
+  2) confirm 'Log out'   && exec niri msg action quit --skip-confirmation ;;
   3) confirm 'Restart'   && systemctl reboot ;;
   4) confirm 'Shut down' && systemctl poweroff ;;
   5) # Chế độ nguồn: hiệu năng cao / cân bằng / tiết kiệm pin
@@ -45,5 +45,5 @@ case "$choice" in
      rows=(); for i in 0 1 2; do rows+=("$(icon "${icons[$i]}" "${names[$i]}$(msi_tag "${msi[$i]}")")"); done
      pick=$(printf '%s\n' "${rows[@]}" | menu 'Power mode')
      [ -n "$pick" ] && powerprofilesctl set "${modes[$pick]}" &&
-       notify-send -u low -h string:x-dunst-stack-tag:osd "Power mode: ${names[$pick]}" "$([ -r "$shift_mode" ] && echo "MSI ${msi[$pick]}")" ;;
+       notify-send -u low "Power mode: ${names[$pick]}" "$([ -r "$shift_mode" ] && echo "MSI ${msi[$pick]}")" ;;
 esac

@@ -13,10 +13,10 @@ first() {
 case "$1" in
   files)
     dir=${2:-$HOME}
-    c=$(first dolphin nautilus nemo thunar pcmanfm caja) && exec $c "$dir"
+    c=$(first dolphin nemo nautilus thunar pcmanfm caja) && exec $c "$dir"
     exec xdg-open "$dir" ;;
   settings)
-    c=$(first systemsettings gnome-control-center cinnamon-settings xfce4-settings-manager mate-control-center) && exec $c ;;
+    c=$(first systemsettings cinnamon-settings gnome-control-center xfce4-settings-manager mate-control-center) && exec $c ;;
   audio)
     c=$(first "kcmshell6 kcm_pulseaudio" "kcmshell5 kcm_pulseaudio" pavucontrol "gnome-control-center sound") && exec $c ;;
   updates)

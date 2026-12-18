@@ -28,7 +28,7 @@ o.confirm = true              -- hỏi lưu thay vì báo lỗi khi thoát file 
 o.list = true
 o.listchars = { tab = "» ", trail = "·", nbsp = "␣" }
 
--- Dùng chung clipboard của hệ thống (Wayland: wl-clipboard, X11/i3: xsel hoặc xclip)
+-- Dùng chung clipboard của hệ thống (Wayland: wl-clipboard, X11: xsel hoặc xclip)
 vim.schedule(function() o.clipboard = "unnamedplus" end)
 
 vim.diagnostic.config({

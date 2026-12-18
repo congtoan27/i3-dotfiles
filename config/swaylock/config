@@ -1,0 +1,11 @@
+color=121212
+ignore-empty-password
+show-failed-attempts
+indicator-radius=72
+indicator-thickness=5
+ring-color=8fa8c4
+inside-color=1b1c1fe0
+key-hl-color=d6d6d6
+ring-wrong-color=d47a6a
+text-color=d6d6d6
+scaling=fit

@@ -1,0 +1,27 @@
+* {
+    font-family: "Noto Sans", "Material Design Icons", "Noto Sans CJK JP", sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    min-height: 0;
+}
+window#waybar { background: #1b1c1f; color: #d6d6d6; }
+tooltip { background: #1b1c1f; border: 1px solid #2c2f34; border-radius: 8px; }
+tooltip label { color: #d6d6d6; }
+#workspaces { margin-left: 6px; }
+#workspaces button {
+    padding: 0 6px;
+    margin: 4px 1px;
+    color: #80858c;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+}
+#workspaces button:hover { background: #2c2f34; box-shadow: none; text-shadow: none; }
+#workspaces button.active { color: #d6d6d6; }
+#workspaces button.focused { background: #8fa8c4; color: #121212; }
+#workspaces button.urgent, #battery.critical { color: #d47a6a; }
+#tray, #custom-im, #bluetooth, #pulseaudio, #custom-brightness, #network, #battery, #clock { padding: 0 6px; }
+#custom-im, #bluetooth.connected, #battery.charging { color: #8fa8c4; }
+#network.disconnected, #pulseaudio.muted { color: #80858c; }
+#custom-power { font-size: 17px; color: #8fa8c4; padding: 0 14px 0 8px; }
+#custom-power:hover { color: #d47a6a; }

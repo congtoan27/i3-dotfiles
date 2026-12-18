@@ -10,7 +10,7 @@ menu() {
   rofi -dmenu -i -no-custom -markup-rows -format i -p "$1" \
        -theme-str 'window { width: 520px; }'
 }
-note() { notify-send -u low -h string:x-dunst-stack-tag:bluetooth "Bluetooth" "$1"; }
+note() { notify-send -u low "Bluetooth" "$1"; }
 
 powered() { bluetoothctl show | grep -q 'Powered: yes'; }
 # Khóa (1) / mở khóa (0) sóng Bluetooth qua /dev/rfkill, không cần root.

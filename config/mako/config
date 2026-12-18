@@ -1,0 +1,15 @@
+font=Noto Sans 10
+background-color=#1b1c1ff5
+text-color=#d6d6d6
+border-color=#8fa8c4
+border-size=2
+border-radius=10
+margin=10
+padding=14
+width=340
+default-timeout=5000
+progress-color=over #8fa8c455
+max-visible=4
+[urgency=critical]
+border-color=#d47a6a
+default-timeout=0
