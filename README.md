@@ -4,11 +4,15 @@ Bộ cấu hình Wayland cho **Kubuntu 26.04 LTS Minimal** và **Linux Mint 27 C
 
 ## Cài trên máy mới
 
-Giải nén cả bộ, mở terminal trong thư mục chứa `install.sh` và chạy bằng tài khoản thường có quyền sudo. Máy cần kết nối mạng.
+Máy cần kết nối mạng. Mở terminal bằng tài khoản thường có quyền sudo. Nếu đã có Git, tải bộ cấu hình và cài Niri bằng các lệnh sau.
 
 ```bash
+git clone https://github.com/congtoan27/niri-dotfiles.git
+cd niri-dotfiles
 ./install.sh --niri-only
 ```
+
+Nếu chưa có Git, [tải bản ZIP từ GitHub](https://github.com/congtoan27/niri-dotfiles/archive/refs/heads/main.zip), giải nén, mở terminal trong thư mục `niri-dotfiles-main` và chạy `bash install.sh --niri-only`.
 
 Đăng xuất và chọn **Niri** ở màn hình đăng nhập. **Win+Enter** mở Kitty, **Win+D** tìm ứng dụng, **Win+Tab** mở tổng quan và **Win+Shift+E** mở menu nguồn. Chọn lại Plasma hoặc Cinnamon khi cần. Nếu màn hình đăng nhập chưa liệt kê Niri, khởi động lại rồi kiểm tra mục [Xử lý sự cố](#xử-lý-sự-cố).
 
@@ -27,6 +31,13 @@ Script ưu tiên gói APT hiện có. Khi thiếu Niri hoặc xwayland-satellite
 Nếu thiếu gói bắt buộc hoặc cấu hình không qua `niri validate`, quá trình cài gói dừng trước khi chép cấu hình. [Niri tự chạy xwayland-satellite](https://niri-wm.github.io/niri/Xwayland.html) cho ứng dụng X11. Không cần cài phiên i3 hoặc Picom. Portal GNOME phục vụ chia sẻ màn hình, GTK phục vụ hộp thoại chọn file. [Hướng dẫn portal của Niri](https://niri-wm.github.io/niri/Important-Software.html).
 
 ### Chuyển từ bộ i3 cũ
+
+Nếu đã tải kho cũ bằng Git, mở terminal trong thư mục của kho và cập nhật địa chỉ `origin`. Bạn có thể giữ nguyên tên thư mục trên máy.
+
+```bash
+git remote set-url origin https://github.com/congtoan27/niri-dotfiles.git
+git pull --ff-only origin main
+```
 
 Script không gỡ gói hay xóa thư mục i3 trên máy. Nếu có `~/.config/i3/images/wallpaper.png`, script chép ảnh sang `~/.config/niri/images/` khi chưa có ảnh riêng. Cấu hình bộ gõ hiện có được giữ lại. Kitty, Fish, Rofi và Gammastep dùng file cấu hình chung, nên thay đổi cũng có thể thấy ở phiên khác. Chế độ đầy đủ còn hỗ trợ Fcitx5 trong Plasma Wayland.
 
